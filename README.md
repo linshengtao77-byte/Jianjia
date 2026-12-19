@@ -2,7 +2,7 @@
 
 从一张商品照片或购物截图开始，跨平台查找同款和相似款，核对价格、配色、规格、店铺与优惠。
 
-[在线使用](https://jianjia-biji.netlify.app/) · [下载 Android APK](https://github.com/linshengtao77-byte/Jianjia/releases/latest) · [识图测试记录](docs/recognition-validation.md)
+[项目作品展示](https://linshengtao77-byte.github.io/Jianjia/) · [在线使用](https://jianjia-biji.netlify.app/) · [下载 Android APK](https://github.com/linshengtao77-byte/Jianjia/releases/latest) · [识图测试记录](docs/recognition-validation.md)
 
 ## 使用功能
 
