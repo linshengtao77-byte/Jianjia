@@ -31,8 +31,12 @@ $unsigned = Join-Path $out "unsigned.apk"
 $compiled = Join-Path $out "classes.jar"
 $aligned = Join-Path $out "aligned.apk"
 $release = Join-Path $out "Jianjia-1.0.0-android.apk"
+$manifestPath = Join-Path $out "AndroidManifest.xml"
+[xml]$manifest = Get-Content -Raw -Encoding utf8 (Join-Path $src "AndroidManifest.xml")
+$manifest.DocumentElement.SetAttribute("package", "app.jianjia.mobile")
+$manifest.Save($manifestPath)
 Invoke-CheckedTool $aapt @("compile", "--dir", (Join-Path $src "res"), "-o", $resZip)
-Invoke-CheckedTool $aapt @("link", "-o", $unsigned, "-I", $jar, "--manifest", (Join-Path $src "AndroidManifest.xml"), "--java", $generated, "--min-sdk-version", "24", "--target-sdk-version", "35", "--version-code", "1", "--version-name", "1.0.0", $resZip)
+Invoke-CheckedTool $aapt @("link", "-o", $unsigned, "-I", $jar, "--manifest", $manifestPath, "--java", $generated, "--min-sdk-version", "24", "--target-sdk-version", "35", "--version-code", "1", "--version-name", "1.0.0", $resZip)
 $javaFiles = @(Get-ChildItem (Join-Path $src "java"), $generated -Filter "*.java" -Recurse -File | ForEach-Object FullName)
 Invoke-CheckedTool (Join-Path $Jdk "bin/javac.exe") (@("-encoding","UTF-8","-source","8","-target","8","-classpath",$jar,"-d",$classes) + $javaFiles)
 Invoke-CheckedTool (Join-Path $Jdk "bin/jar.exe") @("cf", $compiled, "-C", $classes, ".")

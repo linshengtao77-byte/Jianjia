@@ -61,7 +61,8 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
+        // The system picker grants access to the selected content URI.
+        settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
@@ -78,7 +79,9 @@ public final class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 loading = false;
                 if (trusted(Uri.parse(url))) {
-                    web.evaluateJavascript("(function(){document.querySelectorAll('[data-act=install]').forEach(x=>x.style.display='none');})()", null);
+                    web.evaluateJavascript("(function(){if(!document.getElementById('jj-native-style')){"
+                        + "var s=document.createElement('style');s.id='jj-native-style';"
+                        + "s.textContent='[data-act=install]{display:none!important}';document.head.append(s);}})()", null);
                     deliverShare();
                 }
             }
@@ -116,13 +119,20 @@ public final class MainActivity extends Activity {
                 if (!userGesture) return false;
                 WebView popup = new WebView(MainActivity.this);
                 popup.setWebViewClient(new WebViewClient() {
+                    private boolean handled;
+                    private void open(WebView child, Uri uri) {
+                        if (handled || uri == null || "about".equals(uri.getScheme())) return;
+                        handled = true;
+                        child.stopLoading();
+                        if (!handleNavigation(uri) && trusted(uri)) web.loadUrl(uri.toString());
+                        child.post(child::destroy);
+                    }
                     @Override public boolean shouldOverrideUrlLoading(WebView child, WebResourceRequest request) {
-                        if (request.isForMainFrame()) {
-                            Uri uri = request.getUrl();
-                            if (!handleNavigation(uri) && trusted(uri)) web.loadUrl(uri.toString());
-                            child.post(child::destroy);
-                        }
+                        if (request.isForMainFrame()) open(child, request.getUrl());
                         return true;
+                    }
+                    @Override public void onPageStarted(WebView child, String url, android.graphics.Bitmap icon) {
+                        open(child, Uri.parse(url));
                     }
                 });
                 ((WebView.WebViewTransport) result.obj).setWebView(popup);
@@ -276,10 +286,13 @@ public final class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else web.evaluateJavascript("(function(){var d=document.querySelector('dialog[open]');if(!d)return false;"
+        web.evaluateJavascript("(function(){var d=document.querySelector('dialog[open]');if(!d)return false;"
             + "var b=d.querySelector('[data-act=close]');if(!b)return false;b.click();return true;})()",
-            value -> { if (!"true".equals(value)) finish(); });
+            value -> {
+                if ("true".equals(value)) return;
+                if (web.canGoBack()) web.goBack();
+                else finish();
+            });
     }
 
     @Override protected void onDestroy() {
