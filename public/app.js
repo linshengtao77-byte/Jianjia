@@ -31,10 +31,12 @@ try{const items=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(ite
 const isSaved=()=>S&&notes.some(n=>n.id===S.id);
 const byId=id=>id==='original'?original():S?.offers.find(o=>o.id===id);
 const inGroup=o=>picked().deal?.ids?.includes(o.id);
+const splitSearch=()=>!!S?.photo_search;
 const different=o=>o.match==='similar'||o.color_match==='conflict'||(S.appearance_only&&picked().deal?.scope==='visual'&&!inGroup(o)&&o.match!=='user');
-const candidates=()=>S.offers.filter(o=>['probable','user','uncertain'].includes(o.match)&&!different(o));
-const matched=()=>S.offers.filter(o=>['probable','user'].includes(o.match)&&!different(o)&&!isStale(o));
-const similar=()=>S.offers.filter(o=>o.match!=='excluded'&&different(o));
+const candidates=()=>S.offers.filter(o=>splitSearch()?(o.visual_source==='original'||o.match==='user')&&o.match!=='excluded':['probable','user','uncertain'].includes(o.match)&&!different(o));
+const matched=()=>candidates().filter(o=>['probable','user'].includes(o.match)&&!isStale(o));
+const similar=()=>S.offers.filter(o=>o.match!=='excluded'&&(splitSearch()?o.visual_source==='similar':different(o)));
+const unverified=()=>splitSearch()?S.offers.filter(o=>o.match!=='excluded'&&o.match!=='user'&&!['original','similar'].includes(o.visual_source)):[];
 function visualOrder(a,b){
  const tier=o=>inGroup(o)?0:o.id===picked().nearest_id?1:o.color_match==='conflict'?6:o.match==='similar'?5:o.color_match==='match'&&o.visual_score>=.68?2:o.visual_score>=.68?3:4;
  return tier(a)-tier(b)||(inGroup(a)&&inGroup(b)?a.reference_price-b.reference_price:0)||(b.visual_score??-1)-(a.visual_score??-1)||prefers(a,b)
@@ -69,13 +71,13 @@ function setNotes(list){
  catch{notice('浏览器存储不足或已禁用，未能保存。');return false}
 }
 function saveNote(){
- const copy={...S,visual:S.visual?{...S.visual,neighbors:[],ranked:(S.visual.ranked||[]).map(({id,similarity})=>({id,similarity}))}:null,visual_ids:[],visual_region:null,visualPending:false,session:'',offers:S.offers.map(x=>({...x,image:x.image?.startsWith('blob:')?'':x.image}))};
+ const copy={...S,visual:S.visual?{...S.visual,neighbors:[],ranked:(S.visual.ranked||[]).map(({id,similarity,source,originalScore,similarScore})=>({id,similarity,source,originalScore,similarScore}))}:null,visual_ids:[],visual_region:null,visualPending:false,session:'',offers:S.offers.map(x=>({...x,image:x.image?.startsWith('blob:')?'':x.image}))};
  if(!isSaved()&&notes.length>=12){notice('已存 12 条笔记。请先移除不再需要的笔记。');return false}
  return setNotes([copy,...notes.filter(n=>n.id!==copy.id)])
 }
 function closePhoto(){if(uploadURL&&uploadURL.startsWith('blob:'))URL.revokeObjectURL(uploadURL);uploadURL='';queuedFile=null}
 function clearImage(){stopVisual();releasePreviews();if(noteImage.startsWith('blob:'))URL.revokeObjectURL(noteImage);noteImage='';referenceFile=null;photoResults.clear()}
-function resetView(){photoResults.clear();tab=S&&!candidates().length&&similar().length?1:0;sort=S&&activeScores()&&(S.appearance_only||S.offers.some(o=>o.visual_score>=.68))?'visual':'rank';filter='';showAll=false;customOrder=[];talk=[];diffOnly=true}
+function resetView(){photoResults.clear();tab=S&&!splitSearch()&&!candidates().length&&similar().length?1:0;sort=S&&activeScores()&&(S.appearance_only||S.offers.some(o=>o.visual_score>=.68))?'visual':'rank';filter='';showAll=false;customOrder=[];talk=[];diffOnly=true}
 function home(){
  if(modal.open)closeSheet();cancel();clearImage();S=null;resetView();render(true)
 }
@@ -124,11 +126,12 @@ function row(o){
  </div>`
 }
 function listBody(){
- if(S.appearance_only&&S.visualPending)return '<p class="trail">先核对主图、配色和型号，再比较符合条件的报价。</p>';
+ if((S.appearance_only||splitSearch())&&S.visualPending)return '<p class="trail">正在核对商品主图和规格。</p>';
  const list=visibleList(),visible=listToShow();
  let html=`<div class="tablehead"><span>平台 / 店铺</span><span>商品与规格</span><span>参考价</span></div>`;
- html+=visible.map(row).join('')||`<div class="empty">${filter?'所选平台没有此类报价':tab?'没有单独列出的相似款':S.error?'报价源暂时不可用':'尚未找到匹配的报价'}<br>${B(filter?'clearfilter':'edit',filter?'清除筛选':'修改关键词再查','','smallbtn')}</div>`;
+ html+=visible.map(row).join('')||`<div class="empty">${filter?'所选平台没有此类报价':splitSearch()?(tab?'未找到更多符合外观的相似商品':'暂无通过原图核验的报价'):tab?'没有单独列出的相似款':S.error?'报价源暂时不可用':'尚未找到匹配的报价'}<br>${B(filter?'clearfilter':splitSearch()&&!tab&&similar().length?'tab':'edit',filter?'清除筛选':splitSearch()&&!tab&&similar().length?'找相似':'修改关键词再查',splitSearch()&&!tab&&similar().length?1:'','smallbtn')}</div>`;
  if(list.length>5)html+=B('more',showAll?'收起更多报价 '+ic('ChevronUp'):'显示全部 '+list.length+' 条 '+ic('ChevronDown'),'','textbtn');
+ if(splitSearch()&&!tab&&unverified().length)html+=`<details class="unverified-search"><summary>关键词补查 · ${unverified().length} 条待核图报价</summary><p class="trail">这些报价尚无足够原图匹配证据，单独供核对，不参与原图比价。</p>${unverified().slice(0,8).map(row).join('')}</details>`;
  return html
 }
 const sortLabel=()=>filter?(platformNames[filter]||'我的截图'):{rank:'按匹配度',visual:'主图相近',asc:'低价优先',desc:'高价优先',custom:'手动排序'}[sort];
@@ -139,7 +142,7 @@ const isCoupon=o=>!!o?.coupon_url&&o.price_stage==='coupon';
 const isStale=o=>!!o&&([o.valid_until,o.coupon_end].some(v=>v&&v*1000<=Date.now())||isCoupon(o)&&Date.parse(o.collected_at)+20*60*1000<=Date.now());
 const qualified=o=>JJShop.hasProof(o);
 const imageScore=o=>Number.isFinite(o?.visual_score)?o.visual_score.toFixed(3):'';
-const picked=()=>S?.visual?.ranked?.length?S.visual:S?.picks||{};
+const picked=()=>splitSearch()?(S?.visual?.search_sources?S.visual:{}):S?.visual?.ranked?.length?S.visual:S?.picks||{};
 const pickId=id=>id&&byId(id)&&!isStale(byId(id))?byId(id):null;
 const firstValid=ids=>(ids||[]).map(pickId).find(Boolean);
 const bestPick=()=>pickId(picked().deal?.id)||firstValid(picked().deal?.ids);
@@ -218,7 +221,7 @@ function productTile(o,label='',mode=''){
  const promo=isCoupon(o);
  const diff=picked().alternative_notes?.[o.id];
  const store=[shortShop(o),o.seller].filter(Boolean).join(' · ');
- const sub=[promo?o.coupon_caption:'',imageScore(o)&&o.visual_score>=.68?'相似度 '+imageScore(o):'',qualified(o)?'渠道附授权凭证':''].filter(Boolean);
+ const sub=[promo?o.coupon_caption:'',imageScore(o)&&o.visual_score>=.68?(splitSearch()?(o.visual_source==='original'?'原图相似度 ':'视角相似度 '):'相似度 ')+imageScore(o):'',qualified(o)?'渠道附授权凭证':''].filter(Boolean);
  const card=B('offer',thumb(o.thumbnail||o.image,'','alt')+`<span class="tile-text"><strong>${esc(label||o.title)}</strong><span class="tile-store">${esc(store)}</span>${label?`<span class="tile-name">${esc(o.title)}</span>`:''}<span class="tile-score">${esc(sub.join(' · ')||o.reasons?.[0]||'规格待核对')}</span></span>`,o.id,'tile-info hover','aria-label="核对'+esc(o.title)+'报价详情"');
  return `<article class="offer-tile ${mode}">${card}<div class="tile-actions"><div><span class="tile-stage">${tagPrice(o)}</span>${price(o.reference_price)}</div>${shopLink(o)}<div class="tile-tools">${copyButton(o)+qrButton(o)}</div></div>${dealDetails(o,mode)}${diff?.length?B('compare-budget',esc(diff[0])+' · 逐项对照 '+chev,o.id,'budget-diff'):''}</article>`
 }
@@ -230,7 +233,7 @@ function topTiles(){
  const label=main?(main.link_kind==='search'?'仅有搜索报价':(info.deal?.scope==='probable'?'疑似同款':info.deal?.scope==='visual'?'疑似同款':'规格待核对')+(info.deal?.direct_count>1?(info.deal.scope!=='uncertain'?' · 可直达最低价':' · 候选低价'):'')):'';
  add(auth,'授权店'+(info.authorized_ids?.length>1?' · 直达低价':' · 渠道附凭证'),'leading');
  add(main,label,auth?'':'leading');
- if(!main)add(nearest,nearest?.color_match==='match'?(S.clothing?.tint||(S.visual?.shade<0?'深色款':'浅色款'))+' · 型号待核对':'主图接近 · 型号待核对','leading');
+ if(!main)add(nearest,splitSearch()?'原图相近 · 型号待核对':nearest?.color_match==='match'?(S.clothing?.tint||(S.visual?.shade<0?'深色款':'浅色款'))+' · 型号待核对':'主图接近 · 型号待核对','leading');
  if(!auth&&!alt&&nearest&&nearest!==main&&(!main||inGroup(nearest))&&nearest.visual_score>(main?.visual_score||0)+.01)add(nearest,'主图最相近');
  if(coupon&&rows.length<3&&!alt)add(coupon,'可领券的报价');
  add(alt,'低预算平替','alternative');
@@ -251,6 +254,7 @@ function narrowModel(o){
  return [b,code].join(' ')
 }
 function visualBody(){
+ if(splitSearch())return sourceVisualBody();
  const v=S.visual||{},show=!!S.visualPending;
  const count=v.scored||0,near=v.neighbors?.length||0,p=picked();
  const narrow=!p.deal&&narrowModel(pickId(p.nearest_id));
@@ -269,21 +273,41 @@ function visualBody(){
  ${v.message?`<p class="trail">${esc(v.message)} ${referenceFile&&S.session?B('visual-retry','重试图搜'):''}</p>`:''}
  ${tiles?`<p class="tile-note">${esc([...status,S.fromSaved?'历史报价，请先更新':hasShownCoupon?'领券资格与实付以结算页为准':'运费和库存以平台为准'].join(' · '))}</p>`:''}`
 }
+function sourceVisualBody(){
+ const v=S.visual||{},pending=!!S.visualPending;
+ const label=tab?'找相似':'原图比价';
+ const intro=tab?'旋转、倾斜与主体裁切，补找相似商品。':'按原始商品图匹配平台主图，优先核对配色与规格。';
+ if(pending)return `<p class="search-source-copy">${intro}</p><div class="looking" role="status"><span class="spin"></span><span>${tab?'正在补找其他视角的商品':'正在比对原图'}<small>查找多个平台的商品图片与报价</small></span></div>`;
+ const list=tab?similar():candidates();
+ const tiles=tab?list.slice().sort(visualOrder).slice(0,3).map(o=>{
+  const label=o.color_match==='conflict'?'相似款 · 配色不同':o.match==='similar'?'外观相似 · 款式待核对':o.visual_score>=.82?'可能同款 · 需核对':'外观相似 · 型号待核对';
+  return productTile(o,label,'')
+ }).join(''):topTiles();
+ const error=v.message?`<p class="trail">${esc(v.message)} ${referenceFile&&S.session?B('visual-retry','重试图搜'):''}</p>`:'';
+ const narrow=!tab&&!picked().deal&&narrowModel(pickId(picked().nearest_id));
+ return `<p class="search-source-copy">${intro}</p><div class="picks-head"><b>${label} · ${list.length} 条候选</b>${list.length?B('gallery','看全部 '+chev,tab?'similar':'original','peek'):''}</div>
+ ${tiles||`<div class="source-empty">${tab?'暂无更多相似款':list.length?'当前原图候选需逐项核对':'尚未找到原图相近且规格可信的商品'}${!tab&&similar().length?B('tab','找相似 '+chev,1,'smallbtn'):''}</div>`}
+ ${narrow?B('confirm-model','确认是 '+esc(narrow)+'，再核对价格',picked().nearest_id,'smallbtn sku-search'):''}
+ ${!tab&&!narrow&&v.suggestion&&!S.fromSaved?B('new-search',esc('主图疑似 '+v.suggestion+' · 按型号补查'),v.suggestion,'smallbtn sku-search'):''}
+ ${tab&&v.neighbors?.length?B('neighbors','本机图库还有 '+v.neighbors.length+' 张相近主图 '+chev,'','textbtn'):''}
+ ${error}
+ <p class="tile-note">${tab?'相似商品不参与原图同款最低价排序。':'同款、价格和优惠仍需核对实际规格及结算条件。'}</p>`
+}
 function galleryBody(p){
  const v=S.visual||{},pick=picked(),kind=p.kind||'all';
- const sorted=S.offers.filter(o=>o.match!=='excluded'&&o.provider!=='个人截图')
+ const sorted=(splitSearch()&&p.source?(p.source==='similar'?similar():candidates()):S.offers).filter(o=>o.match!=='excluded'&&o.provider!=='个人截图')
   .sort(visualOrder);
  const candidates=kind==='all'?sorted:kind==='coupon'?sorted.filter(o=>isCoupon(o)&&!isStale(o)).sort((a,b)=>a.reference_price-b.reference_price):
   kind==='authorized'?(pick.authorized_ids||[]).map(pickId).filter(qualified):(pick.alternative_ids||[]).map(pickId).filter(Boolean);
  const within=candidates.filter(o=>pick.deal?.ids.includes(o.id)),outside=candidates.filter(o=>!pick.deal?.ids.includes(o.id));
  const sections=kind==='coupon'&&candidates.length?[[within,'优先匹配'],[outside,'其他规格或待核对']].filter(([group])=>group.length).map(([group,title])=>`<h3 class="coupon-section">${title} · ${group.length}</h3>`+group.map(o=>productTile(o,dealCaption(o),'gallery-tile')).join('')).join(''):'';
- const groups=[['all','全部'],['coupon','可领券'],['authorized','授权凭证'],['alternative','平替']];
+ const groups=p.source?[['all',p.source==='similar'?'找相似':'原图候选'],['coupon','可领券']]:[['all','全部'],['coupon','可领券'],['authorized','授权凭证'],['alternative','平替']];
  const desc={all:v.scored?'按主图相似度排列。图像分数只反映外观，具体货号、尺码与真伪需另行核实。':'按商品与规格匹配度排列，点商品可查来源和条件。',coupon:'只列附领券链接的报价，优先展示匹配商品。各组按券后价排序，点商品可核对用券条件。',authorized:'按有凭证且可跳转的候选价格排列。点开报价可查看渠道提供的品牌授权依据。',alternative:'同品类中外观接近、价格更低的不同品牌或款式。面料、用料和售后需单独核对。'};
  const empty=kind==='authorized'?'暂未取得可核对的品牌授权凭证。店名出现「旗舰」或「专卖」不能证明授权。':kind==='coupon'?'暂无可对应到商品的有效领券链接。':kind==='alternative'?'暂未找到价格更低且主图足够接近的平替。':'暂无可比较的报价。';
  const neighbors=v.neighbors||[];
  return `<div class="gallery-tabs">${groups.map(([key,label])=>B('gallery-mode',label,key,'smallbtn','aria-pressed="'+(kind===key)+'"')).join('')}</div>
  ${hint(desc[kind])}
- ${kind==='all'&&neighbors.length?B('neighbors','本机图库另有 '+neighbors.length+' 张相近主图 '+chev,'','textbtn'):''}
+ ${kind==='all'&&neighbors.length&&(!p.source||p.source==='similar')?B('neighbors','本机图库另有 '+neighbors.length+' 张相近主图 '+chev,'','textbtn'):''}
  ${sections||candidates.map(o=>productTile(o,kind==='all'?'':dealCaption(o),'gallery-tile')).join('')||`<div class="empty">${empty}</div>`}
  ${S.visualPending?hint('主图还在比对，可稍后重新打开。'):''}
  ${secondary('sources','查看各平台返回情况')}`
@@ -306,7 +330,7 @@ async function rankPhotos(note){
    if(task.signal.aborted||note!==S||!note.visualPending)return;
    if(preview&&offer&&!previewURLs.has(offer.image))previewURLs.set(offer.image,URL.createObjectURL(preview));
    const area=$('#visual-zone');
-   if(area)area.innerHTML='<div class="looking" role="status"><span class="spin"></span><span>正在核对主图 '+count+' / '+total+'<small>尚有报价待核对，完成后再比较价格</small></span></div>'+(offer?productTile(offer,'初步相似 · 核对中',''):'')
+   if(area)area.innerHTML=splitSearch()&&tab?sourceVisualBody():'<div class="looking" role="status"><span class="spin"></span><span>正在核对'+(splitSearch()?'原图':'主图')+' '+count+' / '+total+'<small>尚有报价待核对，完成后再比较价格</small></span></div>'+(offer?productTile(offer,splitSearch()?'原图相近 · 核对中':'初步相似 · 核对中',''):'')
   }};
   if(note.visual_region)headers['X-Visual-Region']=JSON.stringify(note.visual_region);
   const result=await api('visual',referenceFile,task.signal,headers);
@@ -319,7 +343,7 @@ async function rankPhotos(note){
   if(result.catalog&&service)service.image_search=result.catalog;
   for(const hit of result.ranked||[]){
    const o=byId(hit.id);if(!o)continue;
-   o.visual_score=hit.similarity;o.thumbnail=hit.thumbnail;o.color_match=hit.colorMatch;
+   o.visual_score=hit.similarity;o.original_score=hit.originalScore;o.similar_score=hit.similarScore;o.visual_source=hit.source;o.thumbnail=hit.thumbnail;o.color_match=hit.colorMatch;
    if(hit.colorMatch==='conflict'&&!o.reasons.includes('主图配色不同'))o.reasons.unshift('主图配色不同')
   }
   if((note.appearance_only||note.offers.some(o=>o.visual_score>=.68))&&activeScores()&&sort==='rank'&&!filter&&!showAll)sort='visual';
@@ -334,7 +358,7 @@ async function rankPhotos(note){
    const area=$('#visual-zone'),before=$('.tabbar')?.getBoundingClientRect().top;
    if(area)area.innerHTML=visualBody();
    const facts=$('#facts');if(facts)facts.innerHTML=priceFacts();
-   if(!tab&&!candidates().length&&similar().length)tab=1;
+   if(!splitSearch()&&!tab&&!candidates().length&&similar().length)tab=1;
    if(!drag)redrawList();
    if(before<60)screen.scrollTop+=$('.tabbar').getBoundingClientRect().top-before;
    if(['gallery','offer'].includes(topPanel()?.kind)){topPanel().scroll=$('.scroll').scrollTop;redrawSheet(false)}
@@ -347,7 +371,7 @@ function summary(){
  if(S.appearance_only&&!low){
   if(S.visualPending)return '正在比对主图、配色和型号。';
   if(bestPick())return '已按主图和型号或包装筛选，购买前请核对规格。';
-  if(picked().nearest_id)return '未确认同款，以下相似款不参与同款比价。';
+  if(picked().nearest_id)return splitSearch()?'原图找到相近候选，具体型号和规格待确认。':'未确认同款，以下相似款不参与同款比价。';
   return '暂未确认同款。可点原图重新框选，或补充品牌线索。'
  }
  if(S.error&&S.offers.length===0)return '报价源暂时不可用。可修改关键词、追加截图或到各平台核对。';
@@ -396,6 +420,13 @@ function titleInfo(){
  return [heading,[S.origin,S.appearance_only?(S.clothing?S.clothing.tint+(S.clothing.short?' · 撞色翻领':'')+' · 按图查找':S.shade===-1?'深色 · 按图查找':S.shade===1?'浅色 · 按图查找':'按外观查找'):'',sub&&sub!==heading?sub:''].filter(Boolean).join(' · ')||'按商品关键词查找']
 }
 function priceFacts(){
+ if(splitSearch()){
+  const list=tab?similar():candidates(),low=tab?null:best()||bestPick();
+  const count=new Set(list.map(o=>o.platform)).size;
+  return `<div class="properties">${property('Image','主图比对',`<span class="prop-value">${S.visualPending?'进行中':(S.visual?.scored||0)+' 张'}</span>`)}
+  ${property('Tag',tab?'相似报价':low?(isCoupon(low)?'原图券后参考价':'原图参考低价'):'原图候选',low?price(low.reference_price):`<span class="prop-value">${S.visualPending?'核对中':list.length+' 条'}</span>`)}
+  ${property('Store','报价平台',`<span class="prop-value">${S.visualPending?'查询中':count+' 家'}</span>`,'prop-save')}</div>`
+ }
  const d=saving(),count=platformCount(),winning=best(),min=winning?.reference_price;
  const offered=bestPick();
  const tentative=!min&&offered?offered.reference_price:null;
@@ -411,15 +442,23 @@ function resultBody(){
  <div><div class="book-title">${B('product',thumb(noteImage,S.keyword,noteImage.startsWith('blob:')?'uploaded':''),'','','aria-label="查看原图与识别信息"')}
  <div><h2 class="${displayTitle.length>18?'long':''}">${esc(displayTitle)}</h2><p class="sub">${esc(subtitle)}</p></div>${S.appearance_only&&referenceFile&&S.options?.length?B('correct-kind','改品类','','change-category','aria-label="识别不对，修改品类"'):B('edit',ic('PenLine'),'','iconbtn','aria-label="修改商品和截图价"')}</div>
  <div id="facts">${priceFacts()}</div>
+ ${splitSearch()?sourceTabs():''}
  <section id="visual-zone" aria-label="低价与相似商品">${visualBody()}</section>
- <div class="tabbar" role="group" aria-label="匹配范围">
+ <div class="tabbar ${splitSearch()?'source-listbar':''}" role="group" aria-label="匹配范围">
+ ${splitSearch()?'<b class="source-list-label">报价明细</b>':`
  ${B('tab',(S.appearance_only?'外观候选':'同款候选')+' <small>'+candidates().length+'</small>',0,'tab','aria-pressed="'+(!tab)+'"')}
- ${B('tab','相似款 <small>'+similar().length+'</small>',1,'tab','aria-pressed="'+!!tab+'"')}
+ ${B('tab','相似款 <small>'+similar().length+'</small>',1,'tab','aria-pressed="'+!!tab+'"')}`}
  ${B('filter',ic('SlidersHorizontal')+'<span>'+sortLabel()+'</span>','','sort')}
  </div>
  <div class="tabpane">${listBody()}</div>
  <p class="trail">${localDate(S.collected_at)} · ${S.fromSaved?'历史快照':'搜索参考价'} · ${B('sources',count+' 个平台返回结果')}</p></div>
  <div class="rail result-rail">${railBody()}</div>
+ </div>`
+}
+function sourceTabs(){
+ return `<div class="source-tabs" role="group" aria-label="图片检索方式">
+ ${B('tab',ic('Image')+'<span>原图比价<small>直接匹配原始商品图</small></span><b>'+ (S.visualPending?'…':candidates().length)+'</b>',0,'source-tab','aria-pressed="'+(!tab)+'"')}
+ ${B('tab',ic('Search')+'<span>找相似<small>旋转、倾斜及外观匹配</small></span><b>'+ (S.visualPending?'…':similar().length)+'</b>',1,'source-tab','aria-pressed="'+!!tab+'"')}
  </div>`
 }
 function placeDock(){
@@ -957,6 +996,7 @@ async function search(info,refresh=false,reuseImage=false){
  const task=begin(),prior=refresh?S:null,wasSaved=prior&&isSaved();
  activeQuery={info,refresh};
  const selected=uploadURL||(prior||reuseImage)&&noteImage;
+ const photoSearch=!!(selected&&!info.text_only&&(queuedFile||referenceFile));
  const steps=selected?['已识别商品','查找多个平台的报价','核对型号、成色和包装']:['查找多个平台的报价','核对型号、成色和包装'];
  if(selected)steps[0]='已识别 · '+keyword;
  busy('查找报价',steps,selected?1:0,selected);
@@ -971,7 +1011,7 @@ async function search(info,refresh=false,reuseImage=false){
   }
  };
  try{
-  const report=await api('compare',{keyword,specification:info.specification||'',category:info.category||'',refresh,visual_ids:info.visual_ids||[],image_only:!!info.appearance_only,tone:info.shade||0,clothing:info.clothing||null,family_hint:info.family_hint||'',original_query:info.original_query||'',image_hint:info.image_hint||''},task.signal,{file:queuedFile||referenceFile,onBatch});
+  const report=await api('compare',{keyword,specification:info.specification||'',category:info.category||'',refresh,visual_ids:info.visual_ids||[],image_only:!!info.appearance_only,photo_search:photoSearch,visual_region:info.visual_region||null,tone:info.shade||0,clothing:info.clothing||null,family_hint:info.family_hint||'',original_query:info.original_query||'',image_hint:info.image_hint||''},task.signal,{file:photoSearch?queuedFile||referenceFile:undefined,onBatch});
   if(job!==task.id)return;
   if(report.error&&prior?.offers.length){
    show('error',{text:'暂时无法更新，已保留上次结果。可稍后重试。',retry:true},'reset');return
@@ -1048,7 +1088,13 @@ async function ask(q){
 function redrawList(){
  const box=$('.tabpane');box.innerHTML=listBody();
  $('.sort span').textContent=sortLabel();
- $$('[data-act="tab"]').forEach(el=>{
+ if(splitSearch()){
+  $$('.source-tabs .source-tab').forEach(el=>{
+   const second=Number(el.dataset.id)===1;
+   el.setAttribute('aria-pressed',Number(el.dataset.id)===tab);
+   el.querySelector('b').textContent=S.visualPending?'…':second?similar().length:candidates().length
+  })
+ }else $$('.tabbar .tab').forEach(el=>{
   const second=Number(el.dataset.id)===1;
   el.setAttribute('aria-pressed',Number(el.dataset.id)===tab);
   el.innerHTML=(second?'其他款式':S.appearance_only&&!picked().deal?'外观候选':'同款候选')+' <small>'+(second?similar():candidates()).length+'</small>'
@@ -1057,7 +1103,12 @@ function redrawList(){
 }
 function chooseTab(n){
  if(!S||n===tab)return;
- tab=n;filter='';showAll=false;sort=activeScores()?'visual':'rank';customOrder=[];redrawList()
+ tab=n;filter='';showAll=false;sort=activeScores()?'visual':'rank';customOrder=[];
+ if(splitSearch()){
+  $('#visual-zone').innerHTML=visualBody();
+  $('#facts').innerHTML=priceFacts()
+ }
+ redrawList()
 }
 function moveRow(id,to){
  const rows=visibleList(),from=rows.findIndex(o=>o.id===id);
@@ -1142,7 +1193,8 @@ document.addEventListener('click',e=>{
   }
   case 'local-recognize':importFile(queuedFile||referenceFile);break;
   case 'lookup-neighbor':priceNeighbor(id);break;
-  case 'gallery':case 'neighbors':case 'install':case 'catalog':case 'catalog-confirm':show(a);break;
+  case 'gallery':show(a,id==='original'||id==='similar'?{source:id}:{});break;
+  case 'neighbors':case 'install':case 'catalog':case 'catalog-confirm':show(a);break;
   case 'clear-catalog':clearCatalog();break;
   case 'gallery-mode':topPanel().data.kind=id;topPanel().scroll=0;redrawSheet(false);$('[data-act="gallery-mode"][aria-pressed="true"]')?.focus({preventScroll:true});break;
   case 'visual-retry':void rankPhotos(S);break;

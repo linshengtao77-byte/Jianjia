@@ -11,7 +11,7 @@ import jpeg from 'jpeg-js';
 const read=file=>readFileSync(new URL('./public/'+file,import.meta.url),'utf8');
 const ctx=vm.createContext({crypto,URL,Response,fetch:async()=>{throw Error('Unexpected request')}});
 const shop=vm.runInContext(read('shop.js')+'\nJJShop',ctx);
-const engine=vm.runInContext(read('engine.js').replace('return {api}','return {api,orderData,priceOf}')+'\nJJEngine',ctx);
+const engine=vm.runInContext(read('engine.js').replace('return {api}','return {api,orderData,priceOf,visualScores,visualSource}')+'\nJJEngine',ctx);
 const when=new Date().toISOString();
 test('Model package is complete and pinned',()=>{
  const modelFiles=JSON.parse(readFileSync(new URL('./models.lock.json',import.meta.url)));
@@ -146,6 +146,31 @@ test('index searches by visual vectors from another listing query without a live
  const f=indexFixture();
  const r=await f.run({image_only:true,byImage:entry=>entry.vector==='test'});
  assert.equal(f.calls(),0);assert.equal(r.indexed,2);assert.equal(r.offers.length,2)
+});
+test('original and adjusted image evidence remain separate even with a high adjusted score',()=>{
+ const v={views:[Float32Array.of(1,0),Float32Array.of(0,1)]};
+ const picture={v:Float32Array.of(0,1),shade:0};
+ const scores=engine.visualScores(v,picture,0);
+ assert.equal(scores.original,0);
+ assert.equal(scores.adjusted,1);
+ const item={title:'黑色 头戴式耳机',match:'uncertain'};
+ assert.equal(engine.visualSource(item,scores,'match','头戴式耳机'),'similar');
+ assert.equal(engine.visualSource(item,{original:.91,adjusted:.99},'match','头戴式耳机'),'original');
+ assert.equal(engine.visualSource(item,{original:.91,adjusted:.99},'conflict','头戴式耳机'),'similar');
+ assert.equal(engine.visualSource({...item,match:'similar'},{original:.91,adjusted:.99},'match','头戴式耳机'),'similar');
+ assert.equal(engine.visualSource({...item,title:'入耳式耳机'},scores,'match','头戴式耳机'),'unmatched');
+ assert.equal(engine.visualSource(item,{original:.61,adjusted:.65},'match','头戴式耳机'),'unmatched');
+});
+test('adjusted visual retrieval gives additional indexed offers their own source and no default low price',async()=>{
+ const f=indexFixture();
+ const visited=[];
+ const r=await f.run({image_only:true,photo_search:true,byImage:entry=>{visited.push('original');return false},bySimilar:entry=>{visited.push('similar');return entry.vector==='test'}});
+ assert.equal(visited.join(','),'original,similar');
+ assert.ok(r.offers.some(o=>o.discovery_source==='keyword'));
+ assert.ok(r.offers.some(o=>o.discovery_source==='similar'));
+ assert.equal(new Set(r.offers.map(o=>o.id)).size,r.offers.length);
+ assert.equal(r.picks.deal,null);
+ assert.equal(f.calls(),0);
 });
 test('picture category needs strong matching evidence, freshness and a corroborating title',async()=>{
  const f=indexFixture();

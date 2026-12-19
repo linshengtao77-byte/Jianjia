@@ -1,5 +1,5 @@
 /* Cache the shell, never a user image, API response, or merchant page. */
-const CACHE='jianjia-shell-independent-12';
+const CACHE='jianjia-shell-independent-14';
 const MODELS='jianjia-vision-v1';
 const assets=['./','./index.html','./app.js','./shop.js','./engine.js','./vision.js','./category.js','./categories.json','./labels.json','./families.json','./markets.json','./assets/qrcode.js','./styles.css','./manifest.webmanifest','./assets/jianjia.svg',
  './assets/icon-192.png','./assets/icon-512.png','./assets/icon-180.png','./assets/InstrumentSans-Bold.ttf',

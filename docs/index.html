@@ -35,7 +35,7 @@
         <div class="eyebrow"><span class="status"><span></span> 已发布</span><span class="eyebrow-sep"></span><span>2026.12 / VIBE CODING</span></div>
         <h1>见价 <span>Jianjia</span></h1>
         <p class="hero-title">AI 商品图片比价助手</p>
-        <p class="hero-description">刷到想买的商品，只需导入一张照片，就能跨平台查找同款、相似款与候选价格，辅助判断配色、规格和店铺优惠。</p>
+        <p class="hero-description">刷到想买的商品，只需导入一张照片，就能先按原图找同款候选，再从不同视角寻找相似商品，辅助核对配色、规格与优惠。</p>
         <div class="project-tags" aria-label="项目类型">
           <span>AI 产品</span><span>图像检索</span><span>Web 与 Android</span>
         </div>
@@ -49,7 +49,7 @@
         <div class="hero-visual-header"><span>产品预览</span><span>APP / WEB</span></div>
         <div class="device-pair">
           <figure class="phone phone-front"><img src="images/mobile-home.png" alt="商品图片导入首页" width="390" height="664" fetchpriority="high"></figure>
-          <figure class="phone phone-back"><img src="images/mobile-results.png" alt="深色头戴式耳机识图及相似款比价结果" width="390" height="740" fetchpriority="high"></figure>
+          <figure class="phone phone-back"><img src="images/mobile-results.png" alt="深色头戴式耳机的原图比价与找相似独立入口" width="390" height="844" fetchpriority="high"></figure>
         </div>
         <span class="visual-bracket bracket-top" aria-hidden="true"></span>
         <span class="visual-bracket bracket-bottom" aria-hidden="true"></span>
@@ -84,7 +84,12 @@
             </button>
             <button class="flow-tab" type="button" role="tab" id="tab-compare" aria-selected="false" aria-controls="flow-panel" tabindex="-1" data-step="2">
               <span class="step-num">03</span>
-              <span class="step-content"><strong>比价与跳转</strong><span>对比商品主图，同款与相似款分开呈现，展示可用优惠和购买入口。</span></span>
+              <span class="step-content"><strong>原图比价</strong><span>优先用原始商品图匹配平台商品主图，核对配色、规格和候选报价。</span></span>
+              <span class="step-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button class="flow-tab" type="button" role="tab" id="tab-similar" aria-selected="false" aria-controls="flow-panel" tabindex="-1" data-step="3">
+              <span class="step-num">04</span>
+              <span class="step-content"><strong>找相似</strong><span>以旋转、倾斜及主体裁切补找相似商品，单独呈现可能同款与相似款。</span></span>
               <span class="step-arrow" aria-hidden="true">↗</span>
             </button>
           </div>
@@ -120,7 +125,7 @@
             <div class="bar-row"><span>旧版</span><div class="bar-track"><div class="bar bar-previous" style="--value:24.2%"></div></div><strong class="technical">24.2%</strong></div>
             <div class="bar-row"><span>新版</span><div class="bar-track"><div class="bar bar-current" style="--value:86.8%"></div></div><strong class="technical">86.8%</strong></div>
           </div>
-          <div class="validation-details"><div><strong class="technical">270</strong><span>商品品类</span></div><div><strong class="technical">25</strong><span>通过的自动检查</span></div></div>
+          <div class="validation-details"><div><strong class="technical">270</strong><span>商品品类</span></div><div><strong class="technical">27</strong><span>通过的自动检查</span></div></div>
           <p class="validation-caveat">样本包含电商商品图及公开商品素材，测量的是品类识别。样本有参考标签误差，准确率仍需扩样验证。公网全流程曾测 8.60–11.95 秒，3 秒目标尚未达到。</p>
           <a href="https://github.com/linshengtao77-byte/Jianjia/blob/main/docs/recognition-validation.md" target="_blank" rel="noopener noreferrer" class="text-link">查看测试记录 <span aria-hidden="true">↗</span></a>
         </article>

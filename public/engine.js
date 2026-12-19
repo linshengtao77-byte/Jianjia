@@ -187,8 +187,8 @@ function decodeVector(entry){
  if(v.length!==528||!v.every(Number.isFinite))throw Error('index');
  decoded.set(entry,v);return v
 }
-function pictureScore(view,entry,shade){
- const embedding=similarity(view.views,decodeVector(entry),shade,entry.shade);
+function pictureScore(view,entry,shade,originalOnly=false){
+ const embedding=similarity(originalOnly?view.views.slice(0,1):view.views,decodeVector(entry),shade,entry.shade);
  if(embedding<.60||!view.grid||!entry.grid||shade*entry.shade===-1)return embedding;
  const ref=atob(entry.grid),grid=view.grid;
  if(ref.length!==216||grid.length!==432)return embedding;
@@ -237,7 +237,7 @@ async function identify(file,signal,online=false){
   const previous=hit?.similarity>=.94?titleParts(hit.title):null;
   const indexedCategory=!o.category&&view?await JJShop.pictureCategory(entry=>{
    if(digest&&entry.hash===digest)return 1;
-   try{return pictureScore(view,entry,view.shade)}
+    try{return pictureScore(view,entry,view.shade,true)}
    catch{return 0}
   }):'';
   active(signal);
@@ -315,6 +315,22 @@ function similarity(views,b,left=0,right=0){
  const penalty=left*right===-1 ? .18:0;
  return Math.round(Math.max(0,Math.min(best-penalty,1))*1000)/1000
 }
+// Keep the original photograph and the adjusted perspectives independent.
+// A strong score from a rotated/cropped view cannot promote a listing into
+// the original-photo price group.
+function visualScores(view,picture,shade){
+ const original=similarity(view.views.slice(0,1),picture.v,shade,picture.shade);
+ const adjusted=similarity(view.views.slice(1),picture.v,shade,picture.shade);
+ return {original,adjusted}
+}
+function visualSource(offer,scores,colorMatch,keyword){
+ if(offer.match==='excluded')return 'unmatched';
+ const shape=JJShop.headsetShape(keyword),other=JJShop.headsetShape(offer.title);
+ if(shape&&other&&shape!==other)return 'unmatched';
+ if(scores.original>=.76&&offer.match!=='similar'&&colorMatch!=='conflict')return 'original';
+ if(scores.adjusted>=.68)return 'similar';
+ return 'unmatched'
+}
 function neighbors(view){
  const out=[];
  for(const {f,...o} of getCatalog()){
@@ -364,9 +380,12 @@ async function rank(file,signal,head){
   const matches=r.offers.flatMap(o=>{
    const hit=idx.get(o.image);
    if(!hit||o.match==='excluded')return [];
-   return [{id:o.id,similarity:hit.similarity,colorMatch:r.clothing?JJShop.garmentColor(r.clothing,hit.cloth,o):JJShop.colorMatch(v.shade,hit.shade,o)}]
+   const colorMatch=r.clothing?JJShop.garmentColor(r.clothing,hit.cloth,o):JJShop.colorMatch(v.shade,hit.shade,o);
+   if(r.photo_search&&visualSource(o,hit.scores,colorMatch,r.keyword)!=='original')return [];
+   return [{id:o.id,similarity:r.photo_search?hit.scores.original:hit.similarity,colorMatch}]
   });
-  const best=JJShop.choices(r,matches).nearest_id;
+  const pool=r.photo_search?r.offers.filter(o=>matches.some(h=>h.id===o.id)):r.offers;
+  const best=JJShop.choices({...r,offers:pool},matches).nearest_id;
   const offer=r.offers.find(o=>o.id===best);
   head.onPartial({count:idx.size,total:entry,offer,preview:offer&&idx.get(offer.image)?.preview})
  };
@@ -388,7 +407,9 @@ async function rank(file,signal,head){
      freshListings.set(o.image,{at:Date.now(),picture,preview:preview?.size<180000?preview:null})
     }
     preparing.delete(o.image);
-    idx.set(o.image,{preview,feature:picture.v,cloth:picture.cloth,shade:picture.shade,similarity:similarity(v.views,picture.v,r.clothing?0:v.shade,picture.shade)});progress()
+    const tone=r.clothing?0:v.shade;
+    const scores=visualScores(v,picture,tone);
+    idx.set(o.image,{preview,feature:picture.v,cloth:picture.cloth,shade:picture.shade,scores,similarity:similarity(v.views,picture.v,tone,picture.shade)});progress()
    }catch{active(signal)}
   }
  }
@@ -396,7 +417,9 @@ async function rank(file,signal,head){
  for(const o of r.offers){
   const hit=idx.get(o.image);if(!hit||o.match==='excluded')continue;
   const colorMatch=r.clothing?JJShop.garmentColor(r.clothing,hit.cloth,o):JJShop.colorMatch(v.shade,hit.shade,o);
-  ranked.push({id:o.id,similarity:hit.similarity,thumbnail:o.image,shade:hit.shade,colorMatch});
+  const source=r.photo_search?visualSource(o,hit.scores,colorMatch,r.keyword):'';
+  const score=source==='original'?hit.scores.original:source==='similar'?hit.scores.adjusted:hit.similarity;
+  ranked.push({id:o.id,similarity:score,originalScore:hit.scores.original,similarScore:hit.scores.adjusted,source,thumbnail:o.image,shade:hit.shade,colorMatch});
   const {id,platform,platform_name,title,image}=o;
   save.push({id,platform,platform_name,title,image,time:Date.now(),category:family(title),shadeVersion:3,cloth:hit.cloth,shade:hit.shade,f:encode(hit.feature),
    url:o.link_kind==='product'?o.url:'',search_hint:titleParts(title).query||''})
@@ -404,12 +427,13 @@ async function rank(file,signal,head){
  ranked.sort((a,b)=>Number(a.colorMatch==='conflict')-Number(b.colorMatch==='conflict')||b.similarity-a.similarity);
  // A listing found by image can supply a model number for one fresh lookup.
  // Require a close visual reference and discard mixed-SKU titles.
- const leader=ranked.find(h=>!v.shade||h.colorMatch==='match'),ref=leader&&r.offers.find(o=>o.id===leader.id);
+ const originalRanks=r.photo_search?ranked.filter(h=>h.source==='original'):ranked;
+ const leader=originalRanks.find(h=>!v.shade||h.colorMatch==='match'),ref=leader&&r.offers.find(o=>o.id===leader.id);
  let suggestion='';
  if(r.image_only&&ref&&leader.colorMatch!=='conflict'&&(!v.shade||leader.colorMatch==='match')&&ref.match==='uncertain'&&leader.similarity>=.82&&!models(r.keyword).length){
   const codes=models(ref.title),m=codes[0],b=brand(ref.title);
   if(m&&codes.length===1&&m.length>=4&&(!brand(r.keyword)||brand(r.keyword)===b)){
-   const support=ranked.slice(1,6).some(h=>{
+   const support=originalRanks.slice(1,6).some(h=>{
     const other=r.offers.find(o=>o.id===h.id);
     return h.colorMatch!=='conflict'&&h.similarity>=.78&&other.image!==ref.image&&models(other.title).includes(m)&&brand(other.title)===b
    });
@@ -417,17 +441,21 @@ async function rank(file,signal,head){
   }
  }
  if(r.image_only)r.tone=r.clothing?0:v.shade;
- const p=JJShop.choices(r,ranked);
- if(ranked.length)r.picks=p;
+ const originalIds=new Set(originalRanks.map(h=>h.id));
+ const originalOffers=r.photo_search?r.offers.filter(o=>originalIds.has(o.id)):r.offers;
+ const similarRanks=r.photo_search?ranked.filter(h=>h.source==='similar'):ranked;
+ const p=JJShop.choices({...r,offers:originalOffers},originalRanks);
+ if(r.photo_search){p.alternative_ids=[];p.alternative_notes={}}
+ if(ranked.length||r.photo_search)r.picks=p;
  // Reuse the bytes that were scored instead of downloading a second copy at display time.
- const featured=new Set([p.nearest_id,p.deal?.id,p.authorized_ids[0],p.coupon_ids[0],p.alternative_ids[0]]);
+ const featured=new Set([p.nearest_id,p.deal?.id,p.authorized_ids[0],p.coupon_ids[0],p.alternative_ids[0],...similarRanks.slice(0,3).map(h=>h.id)]);
  const previews=new Map();
  for(const h of ranked)if(featured.has(h.id)){
   const blob=idx.get(h.thumbnail)?.preview;
   if(blob)previews.set(h.thumbnail,blob)
  }
  r.ranking=ranked;r.region=box;
- return {...p,previews,suggestion,focused:!!v.focused,shade:r.clothing?0:v.shade,tone:r.clothing?.tint||(v.shade<0?'深色':v.shade>0?'浅色':color(v.rgb)),scored:idx.size,ranked,views:v.views.length,neighbors:near,catalog:epoch===catalogEpoch?remember(save):catalog(),unpriced_id:near[0]?.similarity>Math.max(.84,(ranked[0]?.similarity||0)+.06)?near[0].id:null,
+ return {...p,search_sources:!!r.photo_search,original_count:originalRanks.length,similar_count:similarRanks.length,previews,suggestion,focused:!!v.focused,shade:r.clothing?0:v.shade,tone:r.clothing?.tint||(v.shade<0?'深色':v.shade>0?'浅色':color(v.rgb)),scored:idx.size,ranked,views:v.views.length,neighbors:near,catalog:epoch===catalogEpoch?remember(save):catalog(),unpriced_id:near[0]?.similarity>Math.max(.84,(ranked[0]?.similarity||0)+.06)?near[0].id:null,
   message:idx.size?(idx.size<entry?'有 '+(entry-idx.size)+' 张平台主图未能读取。':''):entry?'这次无法读取平台主图，暂时只显示文字和价格线索。':'本次没有可比对的商品主图。'}
 }
 // A fresh comparison can use an older public listing. Coupon validity still
@@ -483,8 +511,13 @@ function ask(payload){
   return response(top.seller+'，'+top.coupon_caption+'。券后参考价 ¥'+displayPrice(top.reference_price)+(delta>0?'，比标价低 ¥'+displayPrice(delta):'')+'。请在结算页核对实际减免。',deals,true)
  }
  if(/来源|平台情况|覆盖|数据源/.test(q))return response('本次通过虾虾优惠查询商品，'+(r.platforms.filter(a=>a.count>0).map(a=>a.platform+' '+a.count+' 条').join('、')||'暂时没有报价')+'。平台数据可能延迟。');
+ if(r.photo_search&&/相似|平替|替代|类似款|找相似/.test(q)){
+  const found=(r.ranking||[]).filter(h=>h.source==='similar'&&valid(lookup(h.id))).map(h=>lookup(h.id));
+  if(/平替|替代|低价|预算/.test(q))found.sort(JJShop.byPrice);
+  return found.length?response('这些是经过视角调整后发现的相似商品，价格和规格分别核对，不纳入原图同款价。',found,true):response('当前没有通过找相似检索的候选商品。')
+ }
  if(/最像|相似|主图|图片/.test(q)){
-  const z=(r.ranking||[]).filter(h=>h.colorMatch!=='conflict'&&(!r.tone||h.colorMatch==='match')&&h.similarity>=.68&&valid(lookup(h.id))&&lookup(h.id).match!=='similar');
+  const z=(r.ranking||[]).filter(h=>(!r.photo_search||h.source==='original')&&h.colorMatch!=='conflict'&&(!r.tone||h.colorMatch==='match')&&h.similarity>=.68&&valid(lookup(h.id))&&lookup(h.id).match!=='similar');
   if(!z.length&&valid(lookup(p.nearest_id)))return response('本次只能找到款式相近的商品。外观、型号和规格仍需手动核对。',[lookup(p.nearest_id)],true);
   return z.length?response('主图最接近的商品相似度为 '+z[0].similarity.toFixed(3)+'。型号、尺寸、用料仍需核对。',z.map(h=>lookup(h.id)),true):response('目前还没有足够相似的商品主图。可以重新框选图片，或等主图比对完成。')
  }
@@ -538,10 +571,17 @@ async function api(path,payload,signal,h={}){
   case 'identify':return await identify(payload,signal);
   case 'online-identify':return await identify(payload,signal,true);
   case 'compare':{
-   const view=h.file&&vectors.get(h.file);
+   let view=h.file&&vectors.get(h.file);
+   if(!view&&h.file&&payload.photo_search){
+    try{view=await vision(h.file,'views',signal,payload.visual_region||undefined)}catch{active(signal)}
+   }
 
-   const byImage=view&&payload.image_only?(entry)=>{
-    try{return pictureScore(view,entry,payload.clothing?0:view.shade)>=.82}
+   const byImage=view&&(payload.image_only||payload.photo_search)?(entry)=>{
+    try{return pictureScore(view,entry,payload.clothing?0:view.shade,!!payload.photo_search)>=(payload.photo_search ? .76 : .82)}
+    catch{return false}
+   }:undefined;
+   const bySimilar=view&&payload.photo_search?(entry)=>{
+    try{return similarity(view.views.slice(1),decodeVector(entry),payload.clothing?0:view.shade,entry.shade)>=.68}
     catch{return false}
    }:undefined;
    const onBatch=(list,images)=>{
@@ -558,7 +598,7 @@ async function api(path,payload,signal,h={}){
     h.onBatch?.(list);
     if(h.file&&consented.has(h.file)&&payload.image_only)warmListings(list,payload.keyword,signal)
    };
-   const r=await JJShop.compare({...payload,onBatch,byImage},signal);
+   const r=await JJShop.compare({...payload,onBatch,byImage,bySimilar},signal);
    if(sessions.size>=6)sessions.delete(sessions.keys().next().value);
    r.openedAt=Date.now();sessions.set(r.session,r);return r
   }

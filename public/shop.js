@@ -342,7 +342,7 @@ async function compare(req,signal){
   }
   return r
  };
- const batches=[],queries=[],seen=new Set(),offers=[];
+ const batches=[],queries=[],seen=new Map(),offers=[];
  const familyHint=req.image_only&&!req.refining&&!models(focus).length&&!brand(focus)&&typeof req.family_hint==='string'?clean(req.family_hint).slice(0,32):'';
  const codes=models(focus),sku=codes.length===1?codes[0]:'';
  const tint=req.image_only&&!sku&&!specs(focus).颜色?(req.clothing?.tint|| (req.tone===-1?'黑色':req.tone===1?'白色':'')):'';
@@ -353,6 +353,43 @@ async function compare(req,signal){
  const modelSearch=sku&&sku.length>=5&&compact(sku)!==compact(keyword)&&!req.refining?sku:'';
  const related=!req.refining&&req.image_only&&rel.length>=2&&compact(rel)!==compact(keyword)?rel:'';
  const keys=[...new Set([keyword,extra,original,tint?keyword+' '+tint:'',modelSearch,related].filter(Boolean))].slice(0,3);
+ let inventory;
+ // The original photograph is searched across indexed platform pictures
+ // first. The adjusted views can retrieve additional candidates afterwards.
+ // Keyword-based offers are supplementary and must still be verified by image.
+ async function addImageMatches(test,source){
+  if(!test||(req.refresh&&!req.photo_search)||req.refining)return;
+  inventory??=await prepareIndex();
+  partialIndex=!inventory.length||inventory.some(g=>!g);
+  if(signal?.aborted)throw signal.reason;
+  for(const shelf of inventory){
+   if(!shelf)continue;
+   const close=new Set();
+   for(const [url,img] of Object.entries(shelf.images))if(test(img))close.add(url);
+   if(!close.size)continue;
+   for(const [q,b] of Object.entries(shelf.batches)){
+    if(!validBatch(shelf,q))continue;
+    // Keyword batches fetch every result for their query, so keep only
+    // additional visual hits here after the first retrieval.
+    const existing=new Set(batches.flatMap(data=>Object.entries(data.platforms).flatMap(([k,g])=>g.items.map(row=>k+':'+String(row.goods_id||row.goods_sign||row.sku_id||row.goods_name)))));
+    const found=[],platforms={};
+    for(const [k,g] of Object.entries(b.platforms)){
+     const items=g.items.filter(row=>{
+      const o=normalize(k,row,focus,new Date(b.time).toISOString(),!!req.image_only);
+      const key=k+':'+String(row.goods_id||row.goods_sign||row.sku_id||row.goods_name);
+      if(!o||o.match==='excluded'||!close.has(o.image)||existing.has(key))return false;
+      found.push(o);return true
+     });
+     platforms[k]={...g,items}
+    }
+    if(!found.length)continue;
+    req.onBatch?.(found,shelf.images);
+    batches.push({...b,platforms,indexed:true,visualSource:source});
+    queries.push(q);cached=true
+   }
+  }
+ }
+ await addImageMatches(req.byImage,'original');
  const results=await Promise.allSettled(keys.map(async q=>{
   const batch=await query(q);
   if(req.onBatch){
@@ -369,42 +406,22 @@ async function compare(req,signal){
   if(r.status==='fulfilled'){batches.push(r.value);queries.push(keys[i])}
   else if(r.reason?.name==='AbortError')throw r.reason
  }
+ await addImageMatches(req.bySimilar,'similar');
  if(!batches.length)throw results[0].reason;
- // Search independent of listing titles. A visual match only broadens discovery.
- // All candidates must still pass the same product / variant and price checks.
- if(req.byImage&&req.image_only&&!req.refresh&&!req.refining){
-  const inventory=await prepareIndex();
-  partialIndex=!inventory.length||inventory.some(g=>!g);
-  if(signal?.aborted)throw signal.reason;
-  for(const shelf of inventory){
-   if(!shelf)continue;
-   const close=new Set();
-   for(const [url,img] of Object.entries(shelf.images))if(req.byImage(img))close.add(url);
-   if(!close.size)continue;
-   for(const [q,b] of Object.entries(shelf.batches)){
-    if(queries.includes(q)||!validBatch(shelf,q))continue;
-    const found=[],platforms={};
-    for(const [k,g] of Object.entries(b.platforms)){
-     const items=g.items.filter(row=>{
-      const o=normalize(k,row,focus,new Date(b.time).toISOString(),true);
-      if(!o||o.match==='excluded'||!close.has(o.image))return false;
-      found.push(o);return true
-     });
-     platforms[k]={...g,items}
-    }
-    if(!found.length)continue;
-    req.onBatch?.(found,shelf.images);
-    batches.push({...b,platforms,indexed:true});queries.push(q);cached=true
-   }
-  }
- }
- const first=batches[0];
+ const first=batches.find(b=>!b.visualSource)||batches[0];
  if(!req.refining&&!req.image_only&&batches.length<3&&rel.length>=2&&compact(rel)!==compact(keyword)&&Object.values(first.platforms).filter(p=>p.items.length).length<2){
   try{batches.push(await query(rel));queries.push(rel)}catch(e){if(e.name==='AbortError')throw e}
  }
  for(const data of batches)for(const [k,group] of Object.entries(data.platforms))for(const raw of group.items){
   const o=normalize(k,raw,focus,new Date(data.time).toISOString(),req.image_only);
-  if(o&&!seen.has(o.id)){o.discovery_query=queries[batches.indexOf(data)];o.source_index=group.items.indexOf(raw);o.family_query=!!extra&&queries[batches.indexOf(data)]===extra;o.shade_query=!!tint&&queries[batches.indexOf(data)]===keyword+' '+tint;offers.push(o);seen.add(o.id)}
+  if(!o)continue;
+  const query=queries[batches.indexOf(data)],prior=seen.get(o.id);
+  o.discovery_query=query;o.discovery_source=data.visualSource||'keyword';o.source_index=group.items.indexOf(raw);o.family_query=!!extra&&query===extra;o.shade_query=!!tint&&query===keyword+' '+tint;
+  if(!prior){offers.push(o);seen.set(o.id,o)}
+  else if(Date.parse(o.collected_at)>Date.parse(prior.collected_at)){
+   const source=prior.discovery_source;
+   Object.assign(prior,o,{discovery_source:source==='original'?source:o.discovery_source})
+  }
  }
  offers.sort((a,b)=>a.rank-b.rank||byPrice(a,b));
  const platforms=Object.keys(shops).map(k=>{
@@ -413,8 +430,8 @@ async function compare(req,signal){
   return {code:k,updated:stamps.length?Math.min(...stamps):null,platform:shops[k][0],count:entries.length,matched:prob.length,best_reference:prob[0]?.reference_price,status:entries.length?'有报价':batches.some(x=>x.platforms[k].status==='未搜到')?'未搜到':first.platforms[k].status,url:page(k,keyword)}
  });
  const fromIndex=batches.filter(x=>x.indexed).length;
- const r={indexed:fromIndex,keyword,specification,category:req.category||'',clothing:req.clothing||null,queries,details:specs(focus),platforms,offers,session:crypto.randomUUID(),source:fromIndex?(fromIndex===batches.length?'见价商品库 · 虾虾优惠':'商品库与实时补查 · 虾虾优惠'):'虾虾优惠',image_only:!!req.image_only,tone:req.tone||0,collected_at:new Date(Math.min(...batches.map(x=>x.time))).toISOString(),cached:cached||first.cached,incomplete:partialIndex||results.some(x=>x.status==='rejected'),steps:['读取商品线索','按平台查询报价','核对商品及优惠条件'],error:offers.length?'':'暂无报价'};
- r.picks=choices(r);return r
+ const r={indexed:fromIndex,keyword,specification,category:req.category||'',clothing:req.clothing||null,queries:[...new Set(queries)],details:specs(focus),platforms,offers,session:crypto.randomUUID(),source:fromIndex?(fromIndex===batches.length?'见价商品库 · 虾虾优惠':'商品库与实时补查 · 虾虾优惠'):'虾虾优惠',image_only:!!req.image_only,photo_search:!!req.photo_search,tone:req.tone||0,collected_at:new Date(Math.min(...batches.map(x=>x.time))).toISOString(),cached:cached||first.cached,incomplete:partialIndex||results.some(x=>x.status==='rejected'),steps:['读取商品线索','按平台查询报价','核对商品及优惠条件'],error:offers.length?'':'暂无报价'};
+ r.picks=choices(r.photo_search?{...r,offers:[]}:r);return r
 }
 return {shops,prepareIndex,pictureCategory,garmentColor,colorMatch,hasProof,clean,compact,brand,models,specs,family,headsetShape,check,normalize,coupon,compare,choices,byPrice,urlFor}
 })();

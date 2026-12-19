@@ -4,8 +4,9 @@ const image = document.querySelector("#preview-image");
 const label = document.querySelector("#preview-label");
 const previews = [
   { name: "01 / 导入商品图", file: "mobile-home.png", alt: "见价商品图和购物截图导入首页", height: 664 },
-  { name: "02 / 校正品类", file: "mobile-confirm.png", alt: "商品类型选择弹窗，支持框选和修改品类", height: 740 },
-  { name: "03 / 查看候选", file: "mobile-results.png", alt: "耳机相似款参考价、平台入口和核对提示", height: 740 }
+  { name: "02 / 校正品类", file: "mobile-confirm.png", alt: "商品类型选择弹窗，支持框选和修改品类", height: 844 },
+  { name: "03 / 原图比价", file: "mobile-results.png", alt: "原图比价候选、平台入口和核对提示", height: 844 },
+  { name: "04 / 找相似", file: "mobile-similar.png", alt: "通过调整视角找到的相似候选及其参考价", height: 844 }
 ];
 
 function activate(index, moveFocus = false) {
