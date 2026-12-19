@@ -1,0 +1,18 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[functions.category]
+  included_files = ["public/categories.json", "public/labels.json", "public/models/category.onnx", "public/models/det.onnx", "public/models/rec.onnx", "node_modules/onnxruntime-node/dist/*.js", "node_modules/onnxruntime-node/bin/napi-v6/linux/x64/*", "node_modules/onnxruntime-node/bin/napi-v6/linux/arm64/*", "node_modules/onnxruntime-common/package.json", "node_modules/onnxruntime-common/dist/cjs/**", "!node_modules/onnxruntime-node/bin/napi-v6/win32/**", "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**", "!public/models/tiny.onnx", "!public/models/ort*"]
+
+[functions.vision]
+  included_files = ["public/labels.json", "node_modules/onnxruntime-node/dist/*.js", "node_modules/onnxruntime-node/bin/napi-v6/linux/x64/*", "node_modules/onnxruntime-node/bin/napi-v6/linux/arm64/*", "node_modules/onnxruntime-common/package.json", "node_modules/onnxruntime-common/dist/cjs/**", "public/models/ort.wasm.min.js", "public/models/ort-wasm-simd-threaded.mjs", "public/models/ort-wasm-simd-threaded.wasm", "public/models/tiny.onnx", "!node_modules/onnxruntime-node/bin/napi-v6/win32/**", "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**", "!public/models/det.onnx", "!public/models/rec.onnx", "!public/models/category.onnx"]
+
+[functions.refresh]
+  included_files = ["public/markets.json", "public/vision.js", "public/models/ort.wasm.min.js", "public/models/ort-wasm-simd-threaded.mjs", "public/models/ort-wasm-simd-threaded.wasm", "public/models/tiny.onnx", "node_modules/@jsquash/webp/codec/dec/webp_dec.wasm", "!node_modules/onnxruntime-node/**", "!node_modules/onnxruntime-common/**", "!public/models/det.onnx", "!public/models/rec.onnx", "!public/models/category.onnx"]
+
+[build.processing]
+  skip_processing = true

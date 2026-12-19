@@ -1,0 +1,16 @@
+category.onnx  https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/onnx/vision_model_q4.onnx
+SigLIP 2 by Google, converted to ONNX by onnx-community. Apache License 2.0 (siglip2.txt). The model file is unmodified. Category labels and prompt averages are generated separately.
+
+tiny.onnx  https://huggingface.co/onnx-community/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M-ONNX/resolve/9463a9c508a344c837ffefe9d724f3827bf2dc79/onnx/model_quantized.onnx
+det.onnx  https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv4/ch_PP-OCRv4_det_infer.onnx
+rec.onnx  https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx
+ort.wasm.min.js  https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.js
+ort-wasm-simd-threaded.mjs  https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort-wasm-simd-threaded.mjs
+ort-wasm-simd-threaded.wasm  https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort-wasm-simd-threaded.wasm
+
+TinyCLIP: MIT (tinyclip.txt)
+RapidOCR / PP-OCRv4: Apache-2.0 (ocr.txt)
+ONNX Runtime Web: MIT (runtime.txt, runtime-notices.txt)
+Instrument Sans: /assets/InstrumentSans-OFL.txt
+Lucide: /assets/Lucide-LICENSE.txt
+Photos: https://unsplash.com/photos/P7KF3cTRKcE and https://unsplash.com/photos/OnUG2D_cWpg

@@ -1,0 +1,11 @@
+.netlify/
+.env*
+node_modules/
+**/build/
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.password
+__pycache__/

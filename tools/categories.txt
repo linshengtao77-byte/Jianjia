@@ -1,0 +1,272 @@
+# Chinese label | alternative visual descriptions, independent of product titles
+头戴式耳机|over ear headphones with a headband and large ear cups|a headset with two ear cushions
+无线耳机|true wireless in ear earbuds in a charging case|a pair of bluetooth earphones
+有线耳机|earbuds with a wire and plug
+耳机保护套|a protective cover for an earbud charging case
+耳机耳罩|two replacement foam ear cushions without a headphone band
+鼠标|a computer mouse with buttons and scroll wheel|an ergonomic gaming mouse
+鼠标垫|a flat computer mouse pad
+键盘|a computer keyboard with rows of keys|a mechanical keyboard
+键帽|detached keycaps for a mechanical keyboard
+显示器|a computer monitor on a stand
+游戏手柄|a game console controller with joysticks|a gamepad with buttons
+游戏机|a video game console
+掌上游戏机|a handheld gaming console with a screen
+手机|a smartphone with a screen or cameras|the back of a mobile phone
+平板电脑|a tablet computer with a touchscreen
+手机壳|a protective phone case with camera holes|a mobile phone cover
+手机支架|a mobile phone holder stand
+钢化膜|a pack of glass screen protectors
+笔记本电脑|an open laptop computer
+台式机|a computer tower case
+显卡|a graphics card with fans
+电脑主板|a computer motherboard
+内存条|computer ram memory sticks
+固态硬盘|an ssd storage drive
+移动硬盘|a portable external hard drive
+U盘|a usb flash drive
+存储卡|a camera memory card
+蓝牙音箱|a portable bluetooth loudspeaker|a music speaker box
+麦克风|a microphone
+智能手表|a smartwatch with a digital display
+手表|a classic analog wristwatch with hands and dial|a mechanical wristwatch
+手环|a narrow fitness tracker wristband
+表带|a replacement watch strap without a watch
+相机|a digital camera with a lens
+相机镜头|a detachable camera lens without a camera
+运动相机|a small action camera
+摄像头|a security camera or webcam
+三脚架|a camera tripod
+投影仪|a video projector with a lens
+充电宝|a portable battery power bank|a mobile power bank charger
+充电器|a usb wall charger with metal prongs
+无线充电器|a wireless charging pad for a phone
+数据线|a usb charging cable
+插线板|a power strip with electrical sockets
+电池|batteries
+路由器|a wireless wifi router
+打印机|an office printer
+无人机|a quadcopter drone
+电子书阅读器|an electronic book reader
+计算器|a handheld calculator
+电视机|a flat screen television
+遥控器|a remote control with buttons
+VR眼镜|a virtual reality headset
+录音笔|a handheld digital voice recorder
+毛衣|a knitted pullover sweater with a round neckline|a long sleeve wool sweater
+翻领毛衣|a polo collar knit sweater with a short placket|a collared cable knit pullover
+针织开衫|a knit cardigan open down the entire front|a sweater with a full length row of buttons
+卫衣|a sweatshirt|a pullover hoodie
+短袖T恤|a short sleeve t shirt
+长袖T恤|a long sleeve cotton t shirt
+背心|a sleeveless tank top
+衬衫|a button up collared dress shirt|a woven long sleeved shirt with a collar and buttons
+Polo衫|a polo shirt with a collar and short placket
+外套|a jacket worn over a shirt
+西装外套|a formal blazer suit jacket with lapels
+风衣|a long trench coat
+大衣|a long wool coat
+羽绒服|a puffer down jacket
+冲锋衣|a waterproof outdoor shell jacket
+牛仔外套|a denim jacket
+皮衣|a leather jacket
+马甲|a sleeveless vest jacket
+牛仔裤|a pair of denim jeans
+休闲裤|a pair of long trousers
+运动裤|sweatpants or joggers
+打底裤|tight leggings
+短裤|a pair of shorts
+连衣裙|a one piece dress
+半身裙|a skirt worn around the waist
+睡衣|a pajama set
+泳衣|a swimsuit
+文胸|a bra
+内裤|underwear briefs
+西装套装|a matching suit with jacket and pants
+汉服|a traditional chinese hanfu outfit
+运动鞋|a pair of athletic sneakers|running shoes with rubber soles
+篮球鞋|high top basketball shoes
+皮鞋|leather dress shoes
+帆布鞋|canvas sneakers
+拖鞋|a pair of slippers
+凉鞋|a pair of open sandals
+靴子|a pair of boots
+高跟鞋|high heel pumps
+童鞋|shoes for small children
+袜子|a pair of socks
+鞋垫|a pair of loose shoe insoles
+手提包|a handbag with handles
+斜挎包|a crossbody shoulder bag
+双肩包|a backpack with two shoulder straps
+行李箱|a wheeled suitcase
+旅行包|a duffel travel bag
+电脑包|a laptop bag
+钱包|a folding wallet
+棒球帽|a baseball cap with a brim
+针织帽|a knit beanie hat
+遮阳帽|a sun hat with a wide brim
+围巾|a scarf
+手套|a pair of gloves
+腰带|a belt with a buckle
+领带|a necktie
+太阳镜|dark sunglasses
+眼镜|a pair of clear prescription glasses
+口红|a tube of lipstick|liquid lip gloss with an applicator wand
+香水|a glass perfume bottle
+洗面奶|a tube of facial cleanser
+精华液|a face serum dropper bottle
+面霜|a jar of skin moisturizer
+防晒霜|a tube of sunscreen lotion with spf
+面膜|a packet of facial sheet masks
+护手霜|a tube of hand cream
+粉底液|liquid face foundation makeup
+粉饼|a round makeup powder compact
+眼影盘|an eyeshadow palette
+睫毛膏|a mascara tube and brush
+眉笔|an eyebrow pencil
+化妆刷|makeup brushes
+指甲油|a small bottle of nail polish
+发夹|a hair clip
+项链|a necklace on a chain
+手链|a bracelet
+戒指|a finger ring
+耳环|a pair of earrings
+保温杯|an insulated metal thermos flask|a travel mug with a lid
+玻璃杯|a clear drinking glass
+马克杯|a ceramic coffee mug with handle
+运动水杯|a reusable sports water bottle|a large plastic drinking bottle with a straw
+茶具|a teapot with small tea cups
+碗|a ceramic bowl
+盘子|a dinner plate
+筷子|a pair of chopsticks
+餐具|spoons and forks
+饭盒|a lunch box with compartments
+菜刀|a kitchen knife
+砧板|a chopping board
+热水壶|an electric kettle with handle and spout
+电饭煲|an electric rice cooker
+电压力锅|an electric pressure cooker
+煎锅|a flat frying pan with a long handle|a nonstick skillet
+炒锅|a deep wok for stir frying
+汤锅|a cooking pot with two handles
+咖啡机|an electric coffee maker
+空气炸锅|an air fryer with basket
+料理机|a blender with a jar and blades|a portable electric juicer cup
+豆浆机|an electric soy milk maker
+电磁炉|a portable induction cooktop
+烤箱|a countertop electric oven
+冰箱|a refrigerator
+微波炉|a microwave oven
+洗衣机|a washing machine
+风扇|an electric fan
+空调|a wall mounted air conditioner
+空气净化器|an air purifier
+吹风机|a handheld hair dryer
+卷发棒|a hair curling iron
+剃须刀|an electric shaver for men
+电动牙刷|an electric toothbrush with handle
+牙刷|a manual toothbrush
+吸尘器|a vacuum cleaner with a handle|a cordless handheld vacuum cleaner
+扫地机器人|a round robot vacuum cleaner
+拖把|a cleaning mop
+加湿器|a humidifier emitting mist
+熨斗|a clothes iron
+电暖器|an electric room heater
+电蚊拍|an electric mosquito racket
+台灯|a desk lamp
+吊灯|a ceiling pendant light
+灯泡|a light bulb
+手电筒|a flashlight
+办公椅|an office swivel chair
+椅子|a dining chair
+沙发|a sofa couch
+桌子|a table or desk
+茶几|a low coffee table
+衣柜|a wardrobe
+置物架|a freestanding storage shelf
+床|a bed frame
+床垫|a mattress
+被子|a quilt or duvet
+床单|bed sheets
+枕头|a sleeping pillow
+抱枕|a decorative throw pillow
+地毯|a rug
+窗帘|curtains
+镜子|a mirror
+收纳盒|a storage box with a lid
+垃圾桶|a trash can
+衣架|clothes hangers
+闹钟|an alarm clock
+花瓶|a decorative vase
+玩具积木|toy building bricks
+玩偶|a stuffed plush toy
+模型车|a miniature toy car
+拼图|a jigsaw puzzle
+婴儿车|a baby stroller
+纸尿裤|a pack of baby diapers
+奶瓶|a baby feeding bottle
+书籍|a printed book
+笔记本|a paper notebook
+文具|school stationery
+中性笔|writing pens
+雨伞|an umbrella
+瑜伽垫|a yoga mat
+哑铃|dumbbells
+篮球|a basketball
+足球|a soccer ball
+羽毛球拍|a badminton racket
+网球拍|a tennis racket
+自行车|a bicycle
+电动车|an electric scooter
+头盔|a protective helmet
+帐篷|a camping tent
+折叠椅|a folding camping chair
+鱼竿|a fishing rod
+汽车脚垫|car floor mats
+行车记录仪|a dashboard camera
+汽车坐垫|a car seat cushion
+扳手|a wrench
+电钻|a power drill
+螺丝刀|a screwdriver
+胶带|a roll of adhesive tape
+猫粮|a bag of cat food|dry pet food with a picture of a cat
+狗粮|a bag of dog food
+猫抓板|a cat scratching board
+猫砂|a bag of cat litter
+宠物窝|a pet bed
+纯牛奶|cartons of milk|a pack of dairy milk boxes
+酸奶|yogurt cups
+奶粉|a can of powdered milk
+矿泉水|bottled mineral water
+咖啡|packaged coffee
+茶叶|packaged tea leaves
+饼干|a packet of cookies or crackers
+薯片|a bag of potato chips
+饮料|canned or bottled soft drinks
+果汁|a bottle of fruit juice
+巧克力|a chocolate bar
+糖果|wrapped candy
+坚果|packaged mixed nuts
+面包|a loaf of bread
+方便面|instant noodles
+大米|a bag of rice
+食用油|a bottle of cooking oil
+水果|fresh fruit
+啤酒|beer cans or bottles
+白酒|a bottle of chinese liquor
+卫生纸|rolls of toilet paper
+抽纸|a box of facial tissues
+湿巾|a packet of wet wipes
+洗衣液|a jug of liquid laundry detergent|a refill pouch of laundry detergent
+洗发水|a bottle of shampoo
+沐浴露|a bottle of shower gel
+肥皂|a bar of soap
+牙膏|a tube of toothpaste
+毛巾|a bath towel
+梳子|a hairbrush or comb
+医用口罩|a disposable face mask
+创可贴|adhesive bandages
+体重秤|a digital bathroom scale
+血压计|a blood pressure monitor
+体温计|a thermometer
+- |blank image with no object|a landscape of trees and sky|a closeup portrait of a face|a blurry unidentifiable object|a page of text|an advertisement with only text|a screen with a chat conversation|an empty room|a pet animal|a collage of many different products

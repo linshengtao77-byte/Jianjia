@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "@jsquash/webp": "1.5.0",
+    "@netlify/blobs": "11.1.13",
+    "jpeg-js": "0.4.4",
+    "onnxruntime-node": "1.22.0",
+    "pngjs": "7.0.0"
+  }
+}

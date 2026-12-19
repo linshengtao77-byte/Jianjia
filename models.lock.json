@@ -1,0 +1,37 @@
+{
+  "tiny.onnx": [
+    "https://huggingface.co/onnx-community/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M-ONNX/resolve/9463a9c508a344c837ffefe9d724f3827bf2dc79/onnx/model_quantized.onnx",
+    "10921310ddef06557ec1598d1260470a0a4db53f70ffe0deb60b946dcad6d27a",
+    24281512
+  ],
+  "det.onnx": [
+    "https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv4/ch_PP-OCRv4_det_infer.onnx",
+    "d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9",
+    4745517
+  ],
+  "rec.onnx": [
+    "https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx",
+    "48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b",
+    10857958
+  ],
+  "ort.wasm.min.js": [
+    "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.js",
+    "65e09376df69107e881b5c34d2d37aed333a366b6d941073ec518168e269b87d",
+    48327
+  ],
+  "ort-wasm-simd-threaded.mjs": [
+    "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort-wasm-simd-threaded.mjs",
+    "30dd851d9c00622940500f71ddd2ff8820c5cb65270816080175b958705385a8",
+    20856
+  ],
+  "ort-wasm-simd-threaded.wasm": [
+    "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort-wasm-simd-threaded.wasm",
+    "71aef04959c5c1b6de461b6538e2058e306610034a85aad2742d0c7fd4533fe4",
+    11210254
+  ],
+  "category.onnx": [
+    "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/onnx/vision_model_q4.onnx",
+    "03e61be280fb24114facd87a1e1e6b2b654aad49845686da2f930c72740914aa",
+    63267466
+  ]
+}
