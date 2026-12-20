@@ -20,7 +20,7 @@ await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 const base=process.env.OFFLINE?pathToFileURL(resolve(root,'demo/offline.html')).href:process.env.CHECK_URL||'http://127.0.0.1:'+server.address().port+'/demo/';
 const browser=await pw.webkit.launch({headless:true});
 try{
- const p=await browser.newPage({viewport:process.env.DESKTOP?{width:1366,height:768}:{width:390,height:844},locale:'zh-CN',reducedMotion:'reduce'});
+ const p=await browser.newPage({viewport:process.env.DESKTOP?{width:1366,height:768}:{width:390,height:844},locale:'zh-CN',reducedMotion:process.env.REDUCED?'reduce':'no-preference'});
  const errors=[],external=[];
  p.on('pageerror',e=>errors.push(e.message));
  p.on('request',r=>{if(!r.url().startsWith('file:')&&!r.url().startsWith(new URL(base).origin)&&!r.url().startsWith('data:')&&!r.url().startsWith('blob:'))external.push(r.url())});
@@ -31,7 +31,13 @@ try{
  async function upload(id){
   await p.evaluate(()=>document.addEventListener('change',()=>{window.selectedAt=performance.now()},{once:true,capture:true}));
   await p.locator('#photo').setInputFiles('docs/demo/photos/'+id+'.jpg');
+  await p.locator('#scan-dialog[open]').waitFor({state:'visible'});
+  await p.locator('#scan-photo').evaluate(img=>img.decode());
+  assert.equal(await p.locator('.scan-image').evaluate(el=>getComputedStyle(el,'::after').animationName),process.env.REDUCED?'none':'scan');
+  if(id==='milk'&&process.env.SCAN_SCREENSHOT)await p.screenshot({path:process.env.SCAN_SCREENSHOT,scale:'css'});
   await p.waitForFunction(()=>!document.querySelector('#result').hidden && document.querySelectorAll('[data-offer]').length>0);
+  assert.equal(await p.locator('#scan-dialog[open]').count(),0);
+  assert.equal(await p.locator('#scan-photo').getAttribute('src'),null);
   timings[id]=await p.evaluate(()=>Math.round(performance.now()-window.selectedAt));
   assert.ok(timings[id]>=1950&&timings[id]<2500,JSON.stringify(timings));
  }
@@ -66,6 +72,11 @@ try{
  await p.locator('#result-heading').waitFor({state:'visible'});
  assert.match(await p.locator('#product').innerText(),/伊利金典纯牛奶/);
  await p.locator('#go-home').click();
+ await p.locator('#photo').setInputFiles('docs/demo/photos/mouse.jpg');
+ await p.locator('#scan-cancel').click();
+ await p.waitForTimeout(2100);
+ assert.equal(await p.locator('#scan-dialog[open]').count(),0);
+ assert.equal(await p.locator('#result').isVisible(),false);
  const blank=await p.evaluate(()=>{
   const c=document.createElement('canvas');c.width=64;c.height=64;c.getContext('2d').fillRect(0,0,64,64);return c.toDataURL('image/png').split(',')[1]
  });

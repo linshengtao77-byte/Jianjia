@@ -64,6 +64,19 @@
       </aside>
     </section>
   </main>
+  <dialog id="scan-dialog" class="scan-dialog" aria-labelledby="scan-title">
+    <section class="scan-sheet">
+      <div class="scan-header"><h2 id="scan-title">识别商品</h2><button id="scan-close" class="close" type="button" aria-label="取消识图">×</button></div>
+      <div class="scan-image"><img id="scan-photo" alt="所选商品图片"></div>
+      <div class="scan-steps" role="status" aria-live="polite">
+        <div data-step><span class="step-mark" aria-hidden="true"></span>识别商品外观和配色</div>
+        <div data-step><span class="step-mark" aria-hidden="true"></span>查找匹配商品</div>
+        <div data-step><span class="step-mark" aria-hidden="true"></span>整理各平台历史报价</div>
+      </div>
+      <p class="scan-note">正在匹配图片并读取报价快照。</p>
+      <button id="scan-cancel" type="button" class="scan-cancel">取消</button>
+    </section>
+  </dialog>
   <dialog id="dialog">
     <div class="dialog-head"><h2 id="dialog-title"></h2><button id="dialog-close" class="close" type="button" aria-label="关闭">×</button></div>
     <div id="dialog-content"></div>

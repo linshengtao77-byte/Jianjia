@@ -6,11 +6,13 @@ const dateFormat=new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',
 const yuan=value=>'¥'+Number(value).toLocaleString('zh-CN',{maximumFractionDigits:2});
 const presentationMs=2000;
 let activeSample=null,activeSource='original',priceFirst=true,photoTask=0;
+let scanURL='',scanTimers=[];
 const displayTime=time=>dateFormat.format(new Date(time));
 const sampleDetails={headphones:'原图及视角匹配，型号待核对',milk:'250 mL × 12 盒 · 已核对包装',mouse:'G304 · 淡紫色'};
 
 function renderHome(){
  photoTask++;
+ closeScan();
  activeSample=null;
  $('home').hidden=false;
  $('result').hidden=true;
@@ -20,6 +22,36 @@ function renderHome(){
  window.scrollTo(0,0)
 }
 
+function setScanStep(current){
+ document.querySelectorAll('#scan-dialog [data-step]').forEach((row,index)=>{
+  row.dataset.state=index<current?'done':index===current?'active':'pending';
+  row.firstElementChild.textContent=index<current?'✓':index>current?'◷':'';
+ })
+}
+
+function openScan(file){
+ closeScan();
+ scanURL=URL.createObjectURL(file);
+ $('scan-photo').src=scanURL;
+ setScanStep(0);
+ $('scan-dialog').showModal();
+ scanTimers=[setTimeout(()=>setScanStep(1),650),setTimeout(()=>setScanStep(2),1300)]
+}
+
+function closeScan(){
+ scanTimers.forEach(clearTimeout);
+ scanTimers=[];
+ if($('scan-dialog').open)$('scan-dialog').close();
+ $('scan-photo').removeAttribute('src');
+ if(scanURL)URL.revokeObjectURL(scanURL);
+ scanURL=''
+}
+
+function cancelScan(){
+ photoTask++;
+ closeScan();
+ $('upload-status').hidden=true
+}
 
 function label(offer){
  if(offer.source==='similar'){
@@ -69,6 +101,7 @@ function renderGroup(){
 
 function showResult(sample,started){
  photoTask++;
+ closeScan();
  activeSample=sample;
  activeSource='original';
  priceFirst=sample.verifiedPackage;
@@ -115,6 +148,7 @@ function rms(input,rgb){
 async function present(sample,started,task){
  if(task!==photoTask)return;
  if(!sample){
+  closeScan();
   $('upload-status').textContent='尚未匹配演示商品。可换一张图片，或前往正式站查询。';
   return
  }
@@ -126,9 +160,11 @@ async function present(sample,started,task){
 async function selectPhoto(file){
  if(!file)return;
  const started=performance.now(),task=++photoTask;
+ closeScan();
  $('upload-status').hidden=false;
  if(file.size>18*1024*1024){$('upload-status').textContent='请选用小于 18 MB 的演示图片。';return}
  $('upload-status').textContent='正在匹配商品图片并整理报价…';
+ openScan(file);
  let sample=null;
  try{
   if(crypto.subtle){
@@ -184,6 +220,9 @@ $('searchform').addEventListener('submit',event=>{
  void present(sample,performance.now(),++photoTask)
 });
 $('go-home').addEventListener('click',renderHome);
+$('scan-close').addEventListener('click',cancelScan);
+$('scan-cancel').addEventListener('click',cancelScan);
+$('scan-dialog').addEventListener('cancel',event=>{event.preventDefault();cancelScan()});
 $('switch').addEventListener('click',renderHome);
 $('pick').addEventListener('click',()=>$('photo').click());
 $('photo').addEventListener('change',()=>{const file=$('photo').files[0];$('photo').value='';void selectPhoto(file)});
@@ -197,4 +236,4 @@ $('dialog-close').addEventListener('click',()=>$('dialog').close());
 $('pick').addEventListener('dragover',event=>{event.preventDefault();$('pick').classList.add('drag')});
 $('pick').addEventListener('dragleave',()=>$('pick').classList.remove('drag'));
 $('pick').addEventListener('drop',event=>{event.preventDefault();$('pick').classList.remove('drag');void selectPhoto(event.dataTransfer.files[0])});
-document.addEventListener('paste',event=>{if(!$('home').hidden){const file=[...event.clipboardData.files].find(f=>f.type.startsWith('image/'));if(file)void selectPhoto(file)}});
+document.addEventListener('paste',event=>{if(!$('home').hidden&&!$('scan-dialog').open){const file=[...event.clipboardData.files].find(f=>f.type.startsWith('image/'));if(file)void selectPhoto(file)}});

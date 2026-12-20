@@ -25,6 +25,32 @@ dialog{border:1px solid var(--line);border-radius:17px;padding:20px;background:v
 .home{position:relative;max-width:686px}.intro h1{padding-right:110px}.install{position:absolute;right:0;top:0}.upload-plus{display:grid;place-items:center;background:var(--accent);color:white;border-radius:50%;width:48px;height:48px;font-size:32px}.keyform{display:flex;gap:8px;margin-top:14px;background:white;border:1px solid var(--line);border-radius:13px;padding:6px}.keyform input{flex:1;min-width:0;border:0;background:transparent;padding-left:10px;font:inherit}.keyform button{min-width:70px}.markets{margin-top:28px}.markets h2{font:700 18px var(--serif);border-bottom:1px solid var(--line);padding-bottom:12px}.markets ul{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px 6px;padding:0;list-style:none}.markets li{display:flex;align-items:center;gap:7px;white-space:nowrap}.markets i{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;font-style:normal;font-weight:650;color:white;background:#f66010;flex:none}.markets li:nth-child(2) i,.markets li:nth-child(3) i{background:#dc2224}.markets li:nth-child(4) i{background:#212126}.markets li:nth-child(5) i{background:#ffd02c;color:#392904}.markets li:nth-child(6) i{background:#e92e86}@media(min-width:900px){.uploader{min-height:255px;display:grid;grid-template-columns:1.45fr 1fr;align-content:center;text-align:left;padding:32px 44px;background:radial-gradient(#b17a3328 1px,transparent 1px) 0 0/16px 16px,linear-gradient(110deg,#fffcf4,#fae9cb)}.upload-plus{grid-area:1/2/3/3;place-self:center}.uploader strong,.uploader small{grid-column:1}.intro h1{font-family:var(--sans)}}
 
 body:has(#home:not([hidden])) .header{display:none}body:has(#home:not([hidden])) .main{display:grid;align-items:center}.install{width:auto;border-radius:24px;font-size:12px;min-height:37px}.home{width:100%}.upload-status:not([hidden]){min-height:36px}.intro h1{white-space:nowrap}.footer{font-size:11px}@media(max-width:390px){.markets ul{font-size:12px;gap:17px 4px}.markets i{width:26px;height:26px}.markets li{gap:5px}.intro h1{font-size:34px}.install{padding-inline:10px}}
+
+/* The product's original scan effect, with the same preview and sheet treatment. */
+.scan-dialog{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:transparent;overflow:hidden;box-shadow:none}
+.scan-dialog[open]{display:flex;align-items:flex-end;justify-content:center}
+.scan-dialog::backdrop{background:#0a101c42}
+.scan-sheet{position:relative;width:100%;max-width:100%;max-height:97%;overflow:auto;overscroll-behavior:contain;background:#fcfaf4;border-radius:15px 15px 0 0;padding:15px 23px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 60px #0001;animation:scan-sheet-in .28s ease-out both}
+.scan-header{display:flex;align-items:center;justify-content:space-between;margin:0 -7px 8px 0}
+.scan-header:before{content:"";position:absolute;top:8px;left:50%;width:34px;height:4px;background:var(--muted);opacity:.32;transform:translateX(-50%);border-radius:4px}
+.scan-header h2{font-size:18px;font-weight:650}
+.scan-header .close{min-height:44px;min-width:44px}
+.scan-image{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;height:clamp(124px,26vh,250px);background:#f5efe4;border-radius:9px}
+.scan-image img{object-fit:contain;width:100%;height:100%}
+.scan-image:after{content:"";position:absolute;inset:0;transform:translateY(-100%);border-bottom:2px solid #c39e51;background:linear-gradient(transparent 78%,#e6c37244);animation:scan 1.9s ease-in-out infinite;pointer-events:none}
+@keyframes scan{50%{transform:translateY(0)}}
+@keyframes scan-sheet-in{from{transform:translateY(100%)}to{transform:none}}
+.scan-steps{padding:19px 0}
+.scan-steps [data-step]{min-height:43px;display:flex;align-items:center;gap:13px;font-size:14px}
+.step-mark{width:18px;height:18px;flex:none;display:grid;place-items:center;font-size:19px;line-height:1}
+[data-state=pending]{color:var(--muted)}
+[data-state=done] .step-mark{color:#667753}
+[data-state=active] .step-mark{border:2px solid #d4cfc3;border-right-color:#93411d;border-radius:50%;animation:scan-spin .82s linear infinite}
+@keyframes scan-spin{to{transform:rotate(360deg)}}
+.scan-note{font-size:12px;line-height:1.6;color:var(--muted)}
+.scan-cancel{display:block;width:100%;min-height:44px;margin-top:10px;background:none;border:0;color:var(--accent);font-weight:600}
+@media(min-width:625px){.scan-dialog[open]{align-items:center;padding:14px}.scan-sheet{max-width:468px;max-height:92%;border-radius:14px;box-shadow:0 28px 110px #21180d30;animation-name:scan-sheet-desktop}.scan-header:before{display:none}@keyframes scan-sheet-desktop{from{transform:translateY(10px) scale(.988);opacity:.5}to{transform:none;opacity:1}}}
+@media(prefers-reduced-motion:reduce){.scan-sheet,.scan-image:after,[data-state=active] .step-mark{animation:none!important}.scan-image:after{display:none}}
 </style>
   <title>见价 · 极速体验版</title>
   
@@ -83,6 +109,19 @@ body:has(#home:not([hidden])) .header{display:none}body:has(#home:not([hidden]))
       </aside>
     </section>
   </main>
+  <dialog id="scan-dialog" class="scan-dialog" aria-labelledby="scan-title">
+    <section class="scan-sheet">
+      <div class="scan-header"><h2 id="scan-title">识别商品</h2><button id="scan-close" class="close" type="button" aria-label="取消识图">×</button></div>
+      <div class="scan-image"><img id="scan-photo" alt="所选商品图片"></div>
+      <div class="scan-steps" role="status" aria-live="polite">
+        <div data-step><span class="step-mark" aria-hidden="true"></span>识别商品外观和配色</div>
+        <div data-step><span class="step-mark" aria-hidden="true"></span>查找匹配商品</div>
+        <div data-step><span class="step-mark" aria-hidden="true"></span>整理各平台历史报价</div>
+      </div>
+      <p class="scan-note">正在匹配图片并读取报价快照。</p>
+      <button id="scan-cancel" type="button" class="scan-cancel">取消</button>
+    </section>
+  </dialog>
   <dialog id="dialog">
     <div class="dialog-head"><h2 id="dialog-title"></h2><button id="dialog-close" class="close" type="button" aria-label="关闭">×</button></div>
     <div id="dialog-content"></div>
@@ -98,11 +137,13 @@ const dateFormat=new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',
 const yuan=value=>'¥'+Number(value).toLocaleString('zh-CN',{maximumFractionDigits:2});
 const presentationMs=2000;
 let activeSample=null,activeSource='original',priceFirst=true,photoTask=0;
+let scanURL='',scanTimers=[];
 const displayTime=time=>dateFormat.format(new Date(time));
 const sampleDetails={headphones:'原图及视角匹配，型号待核对',milk:'250 mL × 12 盒 · 已核对包装',mouse:'G304 · 淡紫色'};
 
 function renderHome(){
  photoTask++;
+ closeScan();
  activeSample=null;
  $('home').hidden=false;
  $('result').hidden=true;
@@ -112,6 +153,36 @@ function renderHome(){
  window.scrollTo(0,0)
 }
 
+function setScanStep(current){
+ document.querySelectorAll('#scan-dialog [data-step]').forEach((row,index)=>{
+  row.dataset.state=index<current?'done':index===current?'active':'pending';
+  row.firstElementChild.textContent=index<current?'✓':index>current?'◷':'';
+ })
+}
+
+function openScan(file){
+ closeScan();
+ scanURL=URL.createObjectURL(file);
+ $('scan-photo').src=scanURL;
+ setScanStep(0);
+ $('scan-dialog').showModal();
+ scanTimers=[setTimeout(()=>setScanStep(1),650),setTimeout(()=>setScanStep(2),1300)]
+}
+
+function closeScan(){
+ scanTimers.forEach(clearTimeout);
+ scanTimers=[];
+ if($('scan-dialog').open)$('scan-dialog').close();
+ $('scan-photo').removeAttribute('src');
+ if(scanURL)URL.revokeObjectURL(scanURL);
+ scanURL=''
+}
+
+function cancelScan(){
+ photoTask++;
+ closeScan();
+ $('upload-status').hidden=true
+}
 
 function label(offer){
  if(offer.source==='similar'){
@@ -161,6 +232,7 @@ function renderGroup(){
 
 function showResult(sample,started){
  photoTask++;
+ closeScan();
  activeSample=sample;
  activeSource='original';
  priceFirst=sample.verifiedPackage;
@@ -207,6 +279,7 @@ function rms(input,rgb){
 async function present(sample,started,task){
  if(task!==photoTask)return;
  if(!sample){
+  closeScan();
   $('upload-status').textContent='尚未匹配演示商品。可换一张图片，或前往正式站查询。';
   return
  }
@@ -218,9 +291,11 @@ async function present(sample,started,task){
 async function selectPhoto(file){
  if(!file)return;
  const started=performance.now(),task=++photoTask;
+ closeScan();
  $('upload-status').hidden=false;
  if(file.size>18*1024*1024){$('upload-status').textContent='请选用小于 18 MB 的演示图片。';return}
  $('upload-status').textContent='正在匹配商品图片并整理报价…';
+ openScan(file);
  let sample=null;
  try{
   if(crypto.subtle){
@@ -276,6 +351,9 @@ $('searchform').addEventListener('submit',event=>{
  void present(sample,performance.now(),++photoTask)
 });
 $('go-home').addEventListener('click',renderHome);
+$('scan-close').addEventListener('click',cancelScan);
+$('scan-cancel').addEventListener('click',cancelScan);
+$('scan-dialog').addEventListener('cancel',event=>{event.preventDefault();cancelScan()});
 $('switch').addEventListener('click',renderHome);
 $('pick').addEventListener('click',()=>$('photo').click());
 $('photo').addEventListener('change',()=>{const file=$('photo').files[0];$('photo').value='';void selectPhoto(file)});
@@ -289,6 +367,6 @@ $('dialog-close').addEventListener('click',()=>$('dialog').close());
 $('pick').addEventListener('dragover',event=>{event.preventDefault();$('pick').classList.add('drag')});
 $('pick').addEventListener('dragleave',()=>$('pick').classList.remove('drag'));
 $('pick').addEventListener('drop',event=>{event.preventDefault();$('pick').classList.remove('drag');void selectPhoto(event.dataTransfer.files[0])});
-document.addEventListener('paste',event=>{if(!$('home').hidden){const file=[...event.clipboardData.files].find(f=>f.type.startsWith('image/'));if(file)void selectPhoto(file)}});
+document.addEventListener('paste',event=>{if(!$('home').hidden&&!$('scan-dialog').open){const file=[...event.clipboardData.files].find(f=>f.type.startsWith('image/'));if(file)void selectPhoto(file)}});
 </script></body>
 </html>
