@@ -3,10 +3,28 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import jpeg from 'jpeg-js';
 const root='.netlify/demo-snapshot/';
 const captured=JSON.parse(readFileSync(root+'captured-results.json','utf8'));
 const shelves=['audio','apparel','office','daily'].map(k=>JSON.parse(readFileSync(root+k+'.json','utf8')));
 const images=Object.assign({},...shelves.map(g=>g.images));
+// Store a small colour signature so matching a resized upload also works offline.
+function referencePixels(file){
+ const {width,height,data}=jpeg.decode(file,{useTArray:true});
+ const rgb=Buffer.alloc(16*16*3);
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+  const sums=[0,0,0];let count=0;
+  for(let row=Math.floor(y*height/16);row<Math.floor((y+1)*height/16);row++){
+   for(let col=Math.floor(x*width/16);col<Math.floor((x+1)*width/16);col++){
+    const i=4*(row*width+col);
+    for(let c=0;c<3;c++)sums[c]+=data[i+c];
+    count++;
+   }
+  }
+  for(let c=0;c<3;c++)rgb[3*(y*16+x)+c]=Math.round(sums[c]/count);
+ }
+ return rgb.toString('base64')
+}
 const out=[];
 for(const {sample,info,report,visual} of captured){
  const byId=new Map(report.offers.map(o=>[o.id,o]));
@@ -23,6 +41,14 @@ for(const {sample,info,report,visual} of captured){
    !/低碳|低脂|脱脂|有机|娟姗|梦幻盖|无乳糖/.test(o.title));
   const alternatives=[/高钙低脂/,/200ml\*12盒/i,/有机纯牛奶250ml\*12盒/i,/蒙牛.*纯牛奶/];
   similar=alternatives.map(re=>similar.find(({o})=>re.test(o.title))).filter(Boolean);
+ }
+ if(sample.id==='mouse'){
+  direct=direct.filter(({o})=>o.id==='vip-izo1hl');
+  const seenTitles=new Set();
+  similar=similar.filter(({o})=>{
+   if(seenTitles.has(o.title))return false;
+   seenTitles.add(o.title);return true
+  })
  }
  direct.sort((a,b)=>a.o.reference_price-b.o.reference_price);
  assert.ok(direct.length,'missing original group');
@@ -42,9 +68,10 @@ for(const {sample,info,report,visual} of captured){
    details:o.details||{},thumbnail:'data:image/jpeg;base64,'+pic.preview
   }
  });
+ const photo=readFileSync('docs/demo/photos/'+sample.file);
  out.push({
-  id:sample.id,name:sample.name,file:sample.file,keyword:sample.keyword,category:info.category||sample.category,
-  specification:sample.spec,photoHash:createHash('sha256').update(readFileSync('docs/demo/photos/'+sample.file)).digest('hex'),
+  id:sample.id,name:sample.name,file:sample.file,keyword:sample.keyword,category:sample.category||info.category,
+  specification:sample.spec,photoHash:createHash('sha256').update(photo).digest('hex'),referencePixels:referencePixels(photo),
   capturedAt:new Date().toISOString(),quoteTime:new Date(Math.min(...[...direct,...similar].map(({o})=>Date.parse(o.collected_at)))).toISOString(),scored:visual.scored,
   original:pack(direct,'original'),similar:pack(similar,'similar'),
   verifiedPackage:sample.id==='milk'

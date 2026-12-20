@@ -26,18 +26,16 @@
         <p>从一张商品图开始，看看别家卖多少。</p>
       </div>
       <button id="pick" class="uploader" type="button">
-        <span class="upload-art"><img src="photos/headphones.jpg" alt="" width="150" height="115"><span class="plus">+</span></span>
+        <span class="upload-plus" aria-hidden="true">＋</span>
         <strong>导入商品图或购物截图</strong>
-        <small>从相册选择，也可以拖入预设商品照片</small>
+        <small>从相册选择，也可以拖入或粘贴图片</small>
       </button>
       <input id="photo" type="file" accept="image/*" hidden>
       <p id="upload-status" class="upload-status" role="status" hidden></p>
-      <div class="sample-head">
-        <h2>演示商品</h2>
-        <span>点选立即查价</span>
-      </div>
-      <div class="sample-list" id="samples"></div>
-      <div class="disclosure">本页面通过固定演示图读取预先核对的历史查询快照。照片匹配与结果展示在设备内完成。</div>
+      <form class="keyform" id="searchform"><input id="keyword" placeholder="或输入商品名、品牌和型号" aria-label="商品关键词" maxlength="48" required><button class="primary">查价</button></form>
+      <section class="markets"><h2>可查平台</h2><ul><li><i aria-hidden="true">淘</i>淘宝 / 天猫</li><li><i aria-hidden="true">京</i>京东</li><li><i aria-hidden="true">拼</i>拼多多</li><li><i aria-hidden="true">抖</i>抖音</li><li><i aria-hidden="true">苏</i>苏宁易购</li><li><i aria-hidden="true">唯</i>唯品会</li></ul></section>
+      <p class="disclosure">面试演示使用已保存的历史报价，平台覆盖以本次结果为准。</p>
+      <button class="install secondary" id="install" type="button">添加到桌面</button>
     </section>
     <section id="result" class="result" hidden aria-label="商品比价结果">
       <div class="results-main">
@@ -59,7 +57,6 @@
         <p class="side-note">固定样例使用正式版已计算并经筛选的商品结果。实际价格、库存与优惠以平台当前页面为准。</p>
         <div class="side-actions">
           <button id="switch" type="button" class="secondary">换一张演示图</button>
-          <a id="download-current" class="secondary" download>下载当前输入图 ↓</a>
           <button id="compare" type="button" class="secondary">逐项对照</button>
           <button id="assistant" type="button" class="primary">问比价助手</button>
         </div>

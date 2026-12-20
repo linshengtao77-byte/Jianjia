@@ -4,11 +4,10 @@ const $=id=>document.getElementById(id);
 const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const dateFormat=new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Shanghai',hour12:false});
 const yuan=value=>'¥'+Number(value).toLocaleString('zh-CN',{maximumFractionDigits:2});
-const photoUrl=sample=>'photos/'+sample.file;
-const sampleMap=new Map(DEMO_DATA.map(sample=>[sample.id,sample]));
+const presentationMs=2000;
 let activeSample=null,activeSource='original',priceFirst=true,photoTask=0;
 const displayTime=time=>dateFormat.format(new Date(time));
-const sampleDetails={headphones:'原图及视角匹配，型号待核对',milk:'250 mL × 12 盒 · 已核对包装'};
+const sampleDetails={headphones:'原图及视角匹配，型号待核对',milk:'250 mL × 12 盒 · 已核对包装',mouse:'G304 · 淡紫色'};
 
 function renderHome(){
  photoTask++;
@@ -17,22 +16,19 @@ function renderHome(){
  $('result').hidden=true;
  $('upload-status').hidden=true;
  $('photo').value='';
+ $('keyword').value='';
  window.scrollTo(0,0)
 }
 
-function sampleCards(){
- $('samples').innerHTML=DEMO_DATA.map(sample=>`<div class="sample">
- <button class="sample-open" type="button" data-sample="${sample.id}"><img src="${photoUrl(sample)}" alt="" width="60" height="60"><span><b>${escapeHTML(sample.name)}</b><small>${sampleDetails[sample.id]}</small></span></button>
- <a class="sample-download" href="${photoUrl(sample)}" download="${sample.file}">下载图 ↓</a>
- </div>`).join('')
-}
 
 function label(offer){
  if(offer.source==='similar'){
   if(offer.colorMatch==='conflict')return '相似款 · 配色不同';
+  if(activeSample.id==='mouse')return '相似款 · 型号不同';
   if(offer.match==='similar')return '相似款 · 规格或配方有差异';
   return '外观相似 · 型号待核对'
  }
+ if(activeSample.id==='mouse')return '原图一致 · 型号 G304';
  return activeSample.verifiedPackage&&offer.match==='probable'?'原图相近 · 品牌及包装相符':'原图相近 · 型号待核对'
 }
 
@@ -76,10 +72,8 @@ function showResult(sample,started){
  activeSample=sample;
  activeSource='original';
  priceFirst=sample.verifiedPackage;
- $('product').innerHTML=`<div class="product"><img src="${photoUrl(sample)}" alt="演示原图" width="72" height="72"><div class="product-main"><h1>${escapeHTML(sample.name)}</h1><p>${escapeHTML(sampleDetails[sample.id])}</p></div><button class="change" id="change" type="button">换图</button></div>`;
+ $('product').innerHTML=`<div class="product"><div class="product-main"><h1>${escapeHTML(sample.name)}</h1><p>${escapeHTML(sampleDetails[sample.id])}</p></div><button class="change" id="change" type="button">换图</button></div>`;
  $('snapshot-time').textContent='商品快照 · '+displayTime(sample.quoteTime);
- $('download-current').href=photoUrl(sample);
- $('download-current').download=sample.file;
  $('time').textContent='正在准备展示…';
  $('home').hidden=true;
  $('result').hidden=false;
@@ -89,7 +83,7 @@ function showResult(sample,started){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   if(activeSample!==sample)return;
   const duration=Math.max(1,Math.round(performance.now()-started));
-  $('time').innerHTML=`<b>缓存结果已展示 · ${duration} ms</b>　<span>快照演示耗时</span>`
+  $('time').innerHTML=`<b>缓存结果已展示 · ${(duration/1000).toFixed(1)} 秒</b>　<span>快照演示耗时</span>`
  }))
 }
 
@@ -99,34 +93,42 @@ async function fileImage(file){
   const img=new Image();
   img.src=url;
   await img.decode();
-  const canvas=document.createElement('canvas');canvas.width=16;canvas.height=16;
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,16,16);ctx.drawImage(img,0,0,16,16);
-  return ctx.getImageData(0,0,16,16).data
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,256,256);ctx.drawImage(img,0,0,256,256);
+  const pixels=ctx.getImageData(0,0,256,256).data,grid=new Float32Array(256*3);
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+   const src=4*(256*y+x),dest=3*(16*Math.floor(y/16)+Math.floor(x/16));
+   for(let c=0;c<3;c++)grid[dest+c]+=pixels[src+c]/256
+  }
+  return grid
  }finally{URL.revokeObjectURL(url)}
 }
 
-let referenceGrids;
-function prepareGrids(){
- return referenceGrids??=Promise.all(DEMO_DATA.map(async sample=>{
-  const response=await fetch(photoUrl(sample));
-  if(!response.ok)throw Error('missing demo photo');
-  return {sample,grid:await fileImage(await response.blob())}
- }))
+const references=DEMO_DATA.map(sample=>({sample,rgb:Uint8Array.from(atob(sample.referencePixels),c=>c.charCodeAt(0))}));
+function rms(input,rgb){
+ let sum=0;
+ for(let i=0;i<rgb.length;i++)sum+=(input[i]-rgb[i])**2;
+ return Math.sqrt(sum/rgb.length)
 }
 
-function rms(a,b){
- let sum=0;
- for(let i=0;i<a.length;i+=4)for(let channel=0;channel<3;channel++)sum+=(a[i+channel]-b[i+channel])**2;
- return Math.sqrt(sum/(16*16*3))
+async function present(sample,started,task){
+ if(task!==photoTask)return;
+ if(!sample){
+  $('upload-status').textContent='尚未匹配演示商品。可换一张图片，或前往正式站查询。';
+  return
+ }
+ const remaining=presentationMs-(performance.now()-started);
+ if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
+ if(task===photoTask)showResult(sample,started)
 }
 
 async function selectPhoto(file){
- const started=performance.now(),task=++photoTask;
  if(!file)return;
+ const started=performance.now(),task=++photoTask;
  $('upload-status').hidden=false;
  if(file.size>18*1024*1024){$('upload-status').textContent='请选用小于 18 MB 的演示图片。';return}
- $('upload-status').textContent='正在识别预设演示图…';
+ $('upload-status').textContent='正在匹配商品图片并整理报价…';
  let sample=null;
  try{
   if(crypto.subtle){
@@ -135,14 +137,12 @@ async function selectPhoto(file){
    sample=DEMO_DATA.find(item=>item.photoHash===hash)
   }
   if(!sample){
-   const [grid,refs]=await Promise.all([fileImage(file),prepareGrids()]);
-   const scored=refs.map(ref=>({sample:ref.sample,error:rms(grid,ref.grid)})).sort((a,b)=>a.error-b.error);
+   const grid=await fileImage(file);
+   const scored=references.map(ref=>({sample:ref.sample,error:rms(grid,ref.rgb)})).sort((a,b)=>a.error-b.error);
    if(scored[0]?.error<16&&(!scored[1]||scored[1].error-scored[0].error>8))sample=scored[0].sample
   }
  }catch{}
- if(task!==photoTask)return;
- if(sample)showResult(sample,started);
- else $('upload-status').textContent='这张图片尚未匹配两件预设演示商品。请选择下方样例，或前往正式站搜索其他商品。'
+ await present(sample,started,task)
 }
 
 function openDialog(title,content){
@@ -173,15 +173,20 @@ function ask(){
  }))
 }
 
-sampleCards();
+$('install').addEventListener('click',()=>openDialog('添加到桌面','<p>用 Safari 打开在线演示页，点分享，再选「添加到主屏幕」。安卓可在浏览器菜单选择「添加到主屏幕」。</p>'));
+$('searchform').addEventListener('submit',event=>{
+ event.preventDefault();
+ const normalize=s=>s.toLowerCase().replace(/\s+/g,'');
+ const query=normalize($('keyword').value);
+ const sample=DEMO_DATA.find(s=>[s.name,s.category,s.keyword,...(s.id==='mouse'?['G304']:[])].some(v=>normalize(v)===query));
+ $('upload-status').hidden=false;
+ $('upload-status').textContent='正在整理报价…';
+ void present(sample,performance.now(),++photoTask)
+});
 $('go-home').addEventListener('click',renderHome);
 $('switch').addEventListener('click',renderHome);
 $('pick').addEventListener('click',()=>$('photo').click());
 $('photo').addEventListener('change',()=>{const file=$('photo').files[0];$('photo').value='';void selectPhoto(file)});
-$('samples').addEventListener('click',event=>{
- const button=event.target.closest('[data-sample]');
- if(button)showResult(sampleMap.get(button.dataset.sample),performance.now())
-});
 for(const tab of document.querySelectorAll('[data-source]'))tab.addEventListener('click',()=>{
  activeSource=tab.dataset.source;priceFirst=activeSource==='original'&&activeSample.verifiedPackage;renderGroup()
 });

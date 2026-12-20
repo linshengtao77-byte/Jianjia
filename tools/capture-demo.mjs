@@ -1,7 +1,7 @@
-// Capture actual image retrieval results for the two fixed public demo samples.
+// Capture actual image retrieval results for the fixed public demo samples.
 // The screenshot/demo delivery never makes these inference requests again.
 import {createRequire} from 'node:module';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 const pw=createRequire(import.meta.url)(process.env.PW||'playwright');
 const base=process.env.LOCAL_SITE||'http://127.0.0.1:48632/';
 if(new URL(base).hostname!=='127.0.0.1')throw Error('Use a local test service');
@@ -10,12 +10,17 @@ const shelves=Object.fromEntries(['audio','apparel','office','daily'].map(k=>[k,
 const empty=Object.fromEntries(['tb','jd','pdd','dy','sn','vip'].map(k=>[k,{items:[],status:'未搜到'}]));
 const samples=[
  {id:'headphones',name:'深色头戴式耳机',file:'headphones.jpg',keyword:'头戴式耳机',spec:'',category:'头戴式耳机',imageOnly:true,tone:-1},
- {id:'milk',name:'伊利金典纯牛奶',file:'milk.jpg',keyword:'伊利金典纯牛奶 250ml 12盒',spec:'250ml 12盒',category:'牛奶',imageOnly:false,tone:0}
+ {id:'milk',name:'伊利金典纯牛奶',file:'milk.jpg',keyword:'伊利金典纯牛奶 250ml 12盒',spec:'250ml 12盒',category:'牛奶',imageOnly:false,tone:0},
+ {id:'mouse',name:'罗技 G304 无线鼠标',file:'mouse.jpg',keyword:'罗技 G304 鼠标',spec:'G304 · 淡紫色',category:'鼠标',imageOnly:false,tone:0}
 ];
 const browser=await pw.webkit.launch({headless:true});
 try {
- const snapshots=[];
- for(const sample of samples){
+ const requested=process.env.SAMPLE;
+ const selected=requested?samples.filter(s=>s.id===requested):samples;
+ if(!selected.length)throw Error('Unknown demo sample');
+ const snapshotPath=root+'captured-results.json';
+ const snapshots=requested&&existsSync(snapshotPath)?JSON.parse(readFileSync(snapshotPath,'utf8')).filter(s=>s.sample.id!==requested):[];
+ for(const sample of selected){
   const ctx=await browser.newContext({...pw.devices['iPhone 14'],locale:'zh-CN',serviceWorkers:'block'});
   const p=await ctx.newPage();
   await p.addInitScript(()=>{
@@ -36,8 +41,8 @@ try {
   });
   await ctx.route('**/photo?**',r=>r.fulfill({status:404}));
   // Instrument the already-existing app API before it loads. Use the normal
-  // photo-picker UI and preserve the actual model result. The milk sample has
-  // its brand and package size printed on the packaging, so it is preverified.
+  // photo-picker UI and preserve the actual model result. Milk package size
+  // and mouse model are manually checked against the public source images.
   const instrumented=readFileSync('public/engine.js','utf8')+`
   ;(function(){
    const actual=JJEngine.api;
@@ -46,8 +51,8 @@ try {
     const result=await actual(path,...args);
     if(path==='online-identify'){
      window.__demoCapture.info={query:result.query,category:result.category,review:result.review_required};
-     if(${JSON.stringify(sample.id)}==='milk'){
-      return {...result,query:${JSON.stringify(sample.keyword)},specification:${JSON.stringify(sample.spec)},category:'牛奶',appearance_only:false,review_required:false,unrecognized:false,hasOrder:false,cards:[],warnings:[]}
+     if(${!sample.imageOnly}){
+      return {...result,query:${JSON.stringify(sample.keyword)},specification:${JSON.stringify(sample.spec)},category:${JSON.stringify(sample.category)},appearance_only:false,review_required:false,unrecognized:false,hasOrder:false,cards:[],warnings:[]}
      }
     }
     if(path==='compare')window.__demoCapture.report=result;
@@ -71,5 +76,5 @@ try {
   snapshots.push({sample,...snapshot});
   await ctx.close()
  }
- writeFileSync(root+'captured-results.json',JSON.stringify(snapshots))
+ writeFileSync(snapshotPath,JSON.stringify(snapshots))
 }finally{await browser.close()}
