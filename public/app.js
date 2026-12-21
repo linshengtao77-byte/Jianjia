@@ -91,9 +91,9 @@ function noteRow(n){
 function homeBody(){
  return `<div class="book home reveal">
    <section class="lookup"><div class="intro"><h1 class="paper-title">比价<span>笔记</span></h1><p>从一张商品图开始，看看别家卖多少。</p></div>
-   <button data-act="pick" class="uploader" aria-label="选择商品照片或购物截图">
+   <div data-act="pick" class="uploader">
     ${$('#home-art').innerHTML}
-    <strong>导入商品图或购物截图</strong><small><span class="desktop-pick">点击选择，也可以拖入或粘贴图片</span><span class="phone-pick">从相册选择，或拍一张照片</span></small></button>
+    <strong>导入商品图或购物截图</strong><small><span class="desktop-pick">点击选择，也可以拖入或粘贴图片</span><span class="phone-pick">从相册选择，或拍一张照片</span></small></div>
    <form class="keyform" id="searchform">${ic('Search')}<input aria-label="商品关键词" placeholder="或输入商品名、品牌和型号" maxlength="48" required autocomplete="off"><button class="primary">查价</button></form>
    </section>
    <section class="markets">
@@ -470,7 +470,10 @@ function placeDock(){
 function render(top=false){
  const y=screen.scrollTop,topbar=$('.top');
  topbar.hidden=!S;topbar.innerHTML=S?header():'';
+ if(screen.contains(fileInput))document.body.append(fileInput);
  screen.innerHTML=S?resultBody():homeBody();
+ fileInput.hidden=!!S;
+ if(!S)$('.home .uploader').append(fileInput);
  placeDock();screen.scrollTop=top?0:y;
  document.title=S?'见价 · '+S.keyword:'见价 · 比价笔记'
 }
@@ -865,7 +868,7 @@ const panels={
   ${choiceGrid(item)}
   ${secondary('crop-edit','重新框选商品')}
   ${B('category-edit',item.keyword?'修改商品名、型号和截图价':'都不对，自己填写','','textbtn')}`],
- 'recognition-mode':p=>['选择识图方式',`<div class="scan-image still"><img alt="待识别的商品" src="${esc(uploadURL)}"></div>
+ 'recognition-mode':p=>['图片已导入',`<div class="scan-image still"><img alt="待识别的商品" src="${esc(uploadURL)}"></div>
  ${onlineNotice()}${mainAction('image-online','在线识图并比价')}
  ${secondary('crop-edit','先框选商品')}
  ${B('image-retry','仅在本机识别','','textbtn')}
@@ -913,6 +916,7 @@ async function health(){
  try{service=await api('status')}catch{service=null}
 }
 const fileInput=$('#input-photo');
+let handledPhoto=null;
 let preparedAt=0;
 function preparePhotoSearch(){
  JJShop.prepareIndex();
@@ -924,9 +928,24 @@ function preparePhotoSearch(){
  }
 }
 function selectFile(add=false,gallery=false){
- if(!add&&!gallery)preparePhotoSearch();
  galleryFirst=gallery;
- adding=!!(add&&S);fileInput.value='';fileInput.click()
+ adding=!!(add&&S);fileInput.click()
+}
+fileInput.addEventListener('click',()=>{
+ if(!fileInput.hidden){adding=false;galleryFirst=false}
+ handledPhoto=null;
+ fileInput.value='';
+ if(!adding&&!galleryFirst)setTimeout(preparePhotoSearch,0)
+});
+function acceptPickedPhoto(){
+ const file=fileInput.files?.[0];
+ if(!file||file===handledPhoto)return;
+ handledPhoto=file;
+ const append=adding,gallery=galleryFirst;
+ adding=false;galleryFirst=false;
+ void importFile(file,append,false,gallery).catch(()=>{
+  notice('已收到图片，但未能打开识图。请重新选择这张图片。')
+ })
 }
 function begin(){
  cancel();inFlight=new AbortController();
@@ -1136,7 +1155,14 @@ document.addEventListener('submit',e=>{
  if(form.id==='searchform'&&input.value.trim())search({query:input.value.trim()});
  if(form.id==='askform')ask(input.value)
 });
-fileInput.addEventListener('change',()=>{const file=fileInput.files[0],append=adding,gallery=galleryFirst;fileInput.value='';adding=false;galleryFirst=false;if(file)importFile(file,append,false,gallery)});
+fileInput.addEventListener('input',acceptPickedPhoto);
+fileInput.addEventListener('change',acceptPickedPhoto);
+function resumePhotoPicker(){
+ if(document.visibilityState==='visible')setTimeout(acceptPickedPhoto,250)
+}
+window.addEventListener('focus',resumePhotoPicker);
+window.addEventListener('pageshow',resumePhotoPicker);
+document.addEventListener('visibilitychange',resumePhotoPicker);
 document.addEventListener('change',e=>{
  if(e.target.id==='diff-only'){diffOnly=e.target.checked;$('#diff-rows').innerHTML=comparisons(byId(left),byId(right))}
 });
