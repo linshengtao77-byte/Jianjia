@@ -126,7 +126,7 @@ test('Independent site API responds without cookies',async()=>{
  assert.equal(r.status,200);assert.equal((await r.json()).ready,true)
 });
 const milk='伊利金典纯牛奶 250mL × 12盒';
-function indexFixture(age=0){
+function indexFixture(age=0,holdShelf){
  let calls=0;
  function batch(row){
   const platforms=Object.fromEntries(Object.keys(shop.shops).map(k=>[k,{items:k==='tb'?[row]:[],status:'未搜到'}]));
@@ -136,7 +136,10 @@ function indexFixture(age=0){
  const daily={format:1,name:'daily',batches:{牛奶:batch(valid),有机牛奶:batch({...valid,goods_image:alt,goods_id:'234567890',has_coupon:false})},images:{[alt]:{vector:'test'}}};
  const fetch=async url=>{
   if(url==='./markets.json')return Response.json({daily:['牛奶','有机牛奶']});
-  if(url==='./api/shelf?group=daily')return Response.json(daily);
+  if(url==='./api/shelf?group=daily'){
+   if(holdShelf)await holdShelf;
+   return Response.json(daily)
+  }
   assert.equal(url,'./api/lookup');calls++;return Response.json({...batch(valid),time:Date.now()})
  };
  const instance=vm.runInNewContext(read('shop.js')+'\nJJShop',{window:{},fetch,crypto,URL,AbortController,setTimeout,clearTimeout});
@@ -146,6 +149,19 @@ test('index searches by visual vectors from another listing query without a live
  const f=indexFixture();
  const r=await f.run({image_only:true,byImage:entry=>entry.vector==='test'});
  assert.equal(f.calls(),0);assert.equal(r.indexed,2);assert.equal(r.offers.length,2)
+});
+test('live quotes can start before the image index arrives without displacing original-photo batches',async()=>{
+ const shelf=Promise.withResolvers();
+ const f=indexFixture(0,shelf.promise),published=[];
+ const result=f.run({keyword:milk,image_only:true,byImage:()=>true,onBatch:rows=>published.push(...rows.map(row=>row.id))});
+ try{
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(f.calls()>0);
+  assert.deepEqual(published,[]);
+ }finally{shelf.resolve()}
+ const report=await result;
+ assert.equal(report.offers.find(row=>row.id===published[0]).discovery_source,'original');
+ assert.equal(report.offers.find(row=>row.id===published[1]).discovery_source,'keyword')
 });
 test('original and adjusted image evidence remain separate even with a high adjusted score',()=>{
  const v={views:[Float32Array.of(1,0),Float32Array.of(0,1)]};

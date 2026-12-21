@@ -389,9 +389,13 @@ async function compare(req,signal){
    }
   }
  }
- await addImageMatches(req.byImage,'original');
- const results=await Promise.allSettled(keys.map(async q=>{
+ // Start the quote requests while the original image index is being searched.
+ // Publish keyword batches after the original image results as before.
+ const originalMatches=addImageMatches(req.byImage,'original');
+ const quotes=Promise.allSettled(keys.map(async q=>{
   const batch=await query(q);
+  await originalMatches;
+  if(signal?.aborted)throw signal.reason;
   if(req.onBatch){
    const found=[];
    for(const [k,g] of Object.entries(batch.platforms))for(const row of g.items){
@@ -402,6 +406,8 @@ async function compare(req,signal){
   }
   return batch
  }));
+ await originalMatches;
+ const results=await quotes;
  for(const [i,r] of results.entries()){
   if(r.status==='fulfilled'){batches.push(r.value);queries.push(keys[i])}
   else if(r.reason?.name==='AbortError')throw r.reason

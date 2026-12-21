@@ -925,6 +925,10 @@ async function health(){
  try{service=await api('status')}catch{service=null}
 }
 const fileInput=$('#input-photo');
+// iOS Photos derives its export format from the accepted image MIME types.
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){
+ fileInput.accept='image/jpeg,image/png,image/heic,image/heif,image/webp,image/gif,image/avif,image/bmp,image/tiff';
+}
 const handledPhotos=new WeakMap();
 let awaitingPhoto=null;
 function photoReceipt(message){
