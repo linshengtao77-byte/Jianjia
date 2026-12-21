@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>见价 · 相册导入检查</title>
+<script src="./photo-check.js" defer></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fcfaf4;color:#292620;font:16px/1.6 system-ui,sans-serif}
+main{width:min(100% - 36px,480px);margin:36px auto}
+section{border-top:1px solid #ded8ca;margin-top:22px;padding-top:12px}
+h1{font-size:26px}h2{font-size:18px}
+button,.picker{display:block;position:relative;width:100%;padding:12px;border:1px solid #d9b598;border-radius:9px;background:#fff5e8;color:#79391d;text-align:center;font:inherit}
+.picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.picker:focus-within{outline:2px solid #b63d17}
+output{display:block;margin-top:8px;color:#5a5043;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+ <h1>相册导入检查</h1>
+ <p>用两个入口各选一次同一张相册图片。页面只检查手机是否把图片交给网页。</p>
+ <section>
+  <h2>早期入口</h2>
+  <button id="legacy-button" type="button">用早期入口选图</button>
+  <input id="legacy" type="file" accept="image/*,.heic,.heif,.avif" hidden>
+  <output id="legacy-result" aria-live="polite">等待测试</output>
+ </section>
+ <section>
+  <h2>当前入口</h2>
+  <label class="picker">用当前入口选图<input id="current" type="file" accept="image/*,.heic,.heif,.avif"></label>
+  <output id="current-result" aria-live="polite">等待测试</output>
+ </section>
+</main>
+</body>
+</html>
