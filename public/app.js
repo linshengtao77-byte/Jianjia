@@ -94,6 +94,15 @@ function homeBody(){
    <div data-act="pick" class="uploader">
     ${$('#home-art').innerHTML}
     <strong>导入商品图或购物截图</strong><small><span class="desktop-pick">点击选择，也可以拖入或粘贴图片</span><span class="phone-pick">从相册选择，或拍一张照片</span></small></div>
+   <div class="photo-handoff">
+    <p id="photo-receipt" role="status" hidden></p>
+    <details id="photo-files">
+     <summary>从「文件」导入</summary>
+     <p>如果相册选图后没有提示，先在照片的分享菜单选「存储到文件」，再从这里选取。</p>
+     <input id="input-photo-files" type="file" aria-label="从文件选择商品图片">
+     <button type="button" data-act="confirm-file">确认导入</button>
+    </details>
+   </div>
    <form class="keyform" id="searchform">${ic('Search')}<input aria-label="商品关键词" placeholder="或输入商品名、品牌和型号" maxlength="48" required autocomplete="off"><button class="primary">查价</button></form>
    </section>
    <section class="markets">
@@ -916,7 +925,12 @@ async function health(){
  try{service=await api('status')}catch{service=null}
 }
 const fileInput=$('#input-photo');
-let handledPhoto=null;
+const handledPhotos=new WeakMap();
+let awaitingPhoto=null;
+function photoReceipt(message){
+ const receipt=$('#photo-receipt');
+ if(receipt){receipt.textContent=message;receipt.hidden=false}
+}
 let preparedAt=0;
 function preparePhotoSearch(){
  JJShop.prepareIndex();
@@ -931,21 +945,32 @@ function selectFile(add=false,gallery=false){
  galleryFirst=gallery;
  adding=!!(add&&S);fileInput.click()
 }
-fileInput.addEventListener('click',()=>{
- if(!fileInput.hidden){adding=false;galleryFirst=false}
- handledPhoto=null;
- fileInput.value='';
+function watchPhotoPicker(input){
+ awaitingPhoto=input;
+ if(!input.hidden){adding=false;galleryFirst=false}
+ photoReceipt('等待系统返回图片…');
  if(!adding&&!galleryFirst)setTimeout(preparePhotoSearch,0)
-});
-function acceptPickedPhoto(){
- const file=fileInput.files?.[0];
- if(!file||file===handledPhoto)return;
- handledPhoto=file;
+}
+function acceptPickedPhoto(input,manual=false){
+ const file=input?.files?.[0];
+ if(!file){
+  if(manual||awaitingPhoto===input){
+   photoReceipt('尚未收到图片。若刚刚已在相册选图，请改用「从文件导入」。');
+  }
+  return
+ }
+ if(!manual&&file===handledPhotos.get(input))return;
+ handledPhotos.set(input,file);
+ awaitingPhoto=null;
  const append=adding,gallery=galleryFirst;
  adding=false;galleryFirst=false;
+ photoReceipt('已收到图片，正在打开识图选项…');
  void importFile(file,append,false,gallery).catch(()=>{
-  notice('已收到图片，但未能打开识图。请重新选择这张图片。')
+  const message='已收到图片，但识图面板未能打开。请重新选择图片。';
+  photoReceipt(message);notice(message)
  })
+ // Let iOS finish dispatching the native picker events before resetting the input.
+ setTimeout(()=>{if(handledPhotos.get(input)===file&&input.files?.[0]===file)input.value=''},0)
 }
 function begin(){
  cancel();inFlight=new AbortController();
@@ -1155,10 +1180,21 @@ document.addEventListener('submit',e=>{
  if(form.id==='searchform'&&input.value.trim())search({query:input.value.trim()});
  if(form.id==='askform')ask(input.value)
 });
-fileInput.addEventListener('input',acceptPickedPhoto);
-fileInput.addEventListener('change',acceptPickedPhoto);
+function isPhotoPicker(input){
+ return input===fileInput||input.id==='input-photo-files'
+}
+for(const event of ['input','change','cancel']){
+ document.addEventListener(event,({target})=>{
+  if(isPhotoPicker(target))acceptPickedPhoto(target)
+ },true)
+}
+document.addEventListener('click',({target})=>{
+ if(isPhotoPicker(target))watchPhotoPicker(target)
+},true);
 function resumePhotoPicker(){
- if(document.visibilityState==='visible')setTimeout(acceptPickedPhoto,250)
+ if(document.visibilityState!=='visible'||!awaitingPhoto)return;
+ const pending=awaitingPhoto;
+ setTimeout(()=>{if(awaitingPhoto===pending&&pending.isConnected)acceptPickedPhoto(pending)},450)
 }
 window.addEventListener('focus',resumePhotoPicker);
 window.addEventListener('pageshow',resumePhotoPicker);
@@ -1230,6 +1266,7 @@ document.addEventListener('click',e=>{
   case 'back':back();break;
   case 'home':home();break;
   case 'pick':if(modal.open)exitPanel();selectFile();break;
+  case 'confirm-file':acceptPickedPhoto($('#input-photo-files'),true);break;
   case 'crop-edit':startCrop(!!topPanel()?.data?.add);break;
   case 'crop-reset':topPanel().data.bounds=croppedStart();drawCrop();break;
   case 'crop-run':case 'crop-full':commitCrop(a==='crop-full');break;
