@@ -10,6 +10,13 @@
   <title>见价 · 极速体验版</title>
   <script src="demo-data.js" defer></script>
   <script src="demo.js" defer></script>
+  <script>
+    if (location.protocol !== 'file:' && new URLSearchParams(location.search).get('samples') === '1') {
+      const script = document.createElement('script');
+      script.src = 'samples.js';
+      window.addEventListener('DOMContentLoaded', () => document.head.appendChild(script), { once: true });
+    }
+  </script>
 </head>
 <body>
   <header class="header">
